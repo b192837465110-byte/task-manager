@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>クエスト勉強帳</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="クエスト勉強帳">
+<meta name="theme-color" content="#141420">
+<link id="favicon-link" rel="icon" href="">
+<link id="apple-icon-link" rel="apple-touch-icon" href="">
+<style>
+  :root{
+    --bg:#F0EEE7; --bg-elevated:#FFFFFF; --bg-sunken:#E2DFD5;
+    --ink:#1C1B22; --ink-muted:#6B6878; --border:#D9D5C8;
+    --gold:#B8842A; --teal:#157F68; --rose:#B23A56; --blue:#3C63B0;
+    --danger:#C0392B;
+    --font-body:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    --font-hud:ui-monospace,"SF Mono","Roboto Mono","Courier New",monospace;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141420; --bg-elevated:#1E1E2C; --bg-sunken:#0E0E17;
+      --ink:#ECEAF3; --ink-muted:#8F8CA6; --border:#2E2E42;
+      --gold:#E8B04B; --teal:#4FD1AE; --rose:#E8798F; --blue:#7FA0E8;
+      --danger:#E8697A;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#141420; --bg-elevated:#1E1E2C; --bg-sunken:#0E0E17;
+    --ink:#ECEAF3; --ink-muted:#8F8CA6; --border:#2E2E42;
+    --gold:#E8B04B; --teal:#4FD1AE; --rose:#E8798F; --blue:#7FA0E8;
+    --danger:#E8697A;
+  }
+  :root[data-theme="light"]{
+    --bg:#F0EEE7; --bg-elevated:#FFFFFF; --bg-sunken:#E2DFD5;
+    --ink:#1C1B22; --ink-muted:#6B6878; --border:#D9D5C8;
+    --gold:#B8842A; --teal:#157F68; --rose:#B23A56; --blue:#3C63B0;
+    --danger:#C0392B;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--font-body);
+    -webkit-tap-highlight-color:transparent;
+  }
+  #app{display:flex; flex-direction:column; height:100dvh; overflow:hidden;}
+  h1,h2,h3{margin:0 0 8px; text-wrap:balance;}
+  p{margin:0;}
+  button{font-family:inherit; cursor:pointer;}
+  input,textarea,select{font-family:inherit;}
+  .num{font-family:var(--font-hud); font-variant-numeric:tabular-nums;}
+  ::-webkit-scrollbar{width:0;height:0;}
+
+  header.topbar{
+    padding:14px 18px 10px; display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid var(--border);
+  }
+  header.topbar h1{font-size:17px; font-weight:700; letter-spacing:.02em;}
+  .balance-pill{
+    font-family:var(--font-hud); font-weight:700; font-size:14px;
+    background:var(--bg-sunken); border:1px solid var(--border); border-radius:999px;
+    padding:6px 12px; color:var(--gold); white-space:nowrap;
+  }
+
+  main{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 16px 24px;}
+  .screen{display:none; flex-direction:column; gap:16px;}
+  .screen.active{display:flex;}
+
+  nav.tabbar{
+    display:flex; border-top:1px solid var(--border); background:var(--bg-elevated);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  .tab-btn{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:none; border:none; color:var(--ink-muted); padding:6px 2px; border-radius:10px;
+    font-size:10.5px; font-weight:600;
+  }
+  .tab-btn svg{width:22px; height:22px; stroke:var(--ink-muted); fill:none; stroke-width:1.8;}
+  .tab-btn.active{color:var(--gold);}
+  .tab-btn.active svg{stroke:var(--gold);}
+
+  .card{
+    background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px;
+  }
+  .card-title{
+    font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--ink-muted);
+    text-transform:uppercase; margin-bottom:10px; font-family:var(--font-hud);
+  }
+
+  .crest-wrap{display:flex; align-items:center; gap:16px;}
+  .crest{
+    position:relative; width:84px; height:84px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  }
+  .crest-ring{
+    position:absolute; inset:0; border-radius:50%; border:3px solid var(--teal);
+    box-shadow:0 0 0 3px var(--bg-sunken) inset;
+  }
+  .crest-icon{width:34px; height:34px; background:var(--teal);}
+  .crest-level{
+    position:absolute; bottom:-4px; right:-4px; background:var(--gold); color:#1C1B22;
+    font-family:var(--font-hud); font-weight:800; font-size:12px; border-radius:999px;
+    padding:2px 7px; border:2px solid var(--bg-elevated);
+  }
+  .level-info{flex:1; min-width:0;}
+  .level-title{font-family:var(--font-hud); font-weight:700; font-size:13px; color:var(--ink-muted); letter-spacing:.04em;}
+  .level-name{font-size:15px; font-weight:700; margin:2px 0 8px;}
+
+  .xp-bar-track{
+    height:10px; border-radius:999px; background:var(--bg-sunken); overflow:hidden; border:1px solid var(--border);
+  }
+  .xp-bar-fill{height:100%; background:linear-gradient(90deg,var(--teal),var(--gold)); transition:width .4s ease;}
+  .xp-bar-label{font-family:var(--font-hud); font-size:11px; color:var(--ink-muted); margin-top:4px; display:flex; justify-content:space-between;}
+
+  .stat-row{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  .stat-box{background:var(--bg-sunken); border-radius:10px; padding:10px; text-align:center;}
+  .stat-box .v{font-family:var(--font-hud); font-weight:800; font-size:17px;}
+  .stat-box .l{font-size:10.5px; color:var(--ink-muted); margin-top:2px;}
+
+  .subject-mini{display:flex; align-items:center; gap:10px; padding:8px 0;}
+  .subject-mini + .subject-mini{border-top:1px solid var(--border);}
+  .dot{width:10px; height:10px; border-radius:50%; flex-shrink:0;}
+  .subject-mini .name{flex:1; font-size:13.5px; font-weight:600;}
+  .subject-mini .lv{font-family:var(--font-hud); font-size:11.5px; color:var(--ink-muted);}
+  .mini-bar-track{width:60px; height:6px; background:var(--bg-sunken); border-radius:999px; overflow:hidden;}
+  .mini-bar-fill{height:100%;}
+
+  .bonus-chip{
+    display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px;
+    font-size:11.5px; font-weight:600; border:1px solid var(--border); background:var(--bg-sunken); color:var(--ink-muted);
+  }
+  .bonus-chip.claimed{background:var(--teal); border-color:var(--teal); color:#0E0E17;}
+  .bonus-wrap{display:flex; flex-wrap:wrap; gap:6px;}
+
+  .btn{
+    border:none; border-radius:10px; padding:11px 16px; font-weight:700; font-size:14px;
+    background:var(--gold); color:#1C1B22;
+  }
+  .btn.secondary{background:var(--bg-sunken); color:var(--ink); border:1px solid var(--border);}
+  .btn.block{width:100%;}
+  .btn.small{padding:6px 12px; font-size:12.5px; border-radius:8px;}
+  .btn:disabled{opacity:.4;}
+  .btn.danger{background:var(--danger); color:#fff;}
+
+  .empty{
+    text-align:center; color:var(--ink-muted); font-size:13.5px; padding:30px 10px; line-height:1.7;
+  }
+
+  .subject-group{display:flex; flex-direction:column; gap:8px;}
+  .subject-group summary{
+    list-style:none; display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0; font-weight:700; font-size:14px;
+  }
+  .subject-group summary::-webkit-details-marker{display:none;}
+  .subject-group summary .chev{margin-left:auto; color:var(--ink-muted); transition:transform .2s;}
+  .subject-group[open] summary .chev{transform:rotate(90deg);}
+
+  .task-row{
+    display:flex; align-items:center; gap:10px; background:var(--bg-elevated); border:1px solid var(--border);
+    border-radius:12px; padding:10px 12px;
+  }
+  .task-row.done{opacity:.55;}
+  .task-check{
+    width:24px; height:24px; border-radius:7px; border:2px solid var(--border); flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; background:var(--bg-sunken);
+  }
+  .task-check.checked{background:var(--teal); border-color:var(--teal);}
+  .task-check svg{width:14px; height:14px; stroke:#0E0E17; fill:none; stroke-width:3; display:none;}
+  .task-check.checked svg{display:block;}
+  .task-main{flex:1; min-width:0;}
+  .task-title{font-size:13.5px; font-weight:600; overflow-wrap:anywhere;}
+  .task-title.done{text-decoration:line-through;}
+  .task-progress-row{display:flex; align-items:center; gap:8px; margin-top:5px;}
+  .task-bar-track{flex:1; height:7px; background:var(--bg-sunken); border-radius:999px; overflow:hidden;}
+  .task-bar-fill{height:100%; transition:width .3s;}
+  .task-num{font-family:var(--font-hud); font-size:10.5px; color:var(--ink-muted); white-space:nowrap;}
+  .step-btns{display:flex; gap:4px; flex-shrink:0;}
+  .step-btn{
+    width:28px; height:28px; border-radius:8px; border:1px solid var(--border); background:var(--bg-sunken);
+    color:var(--ink); font-weight:800; font-size:15px; display:flex; align-items:center; justify-content:center;
+  }
+  .task-del{background:none; border:none; color:var(--ink-muted); padding:4px;}
+  .task-del svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.8;}
+
+  textarea.bulk-input{
+    width:100%; min-height:140px; border-radius:12px; border:1px solid var(--border);
+    background:var(--bg-sunken); color:var(--ink); padding:12px; font-size:14px; resize:vertical; line-height:1.6;
+  }
+  textarea.bulk-input:focus, input:focus, select:focus{outline:2px solid var(--gold); outline-offset:1px;}
+  .hint{font-size:12px; color:var(--ink-muted); line-height:1.6;}
+
+  .preview-group{border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-top:8px;}
+  .preview-group .head{display:flex; align-items:center; gap:6px; font-weight:700; font-size:13px; margin-bottom:6px;}
+  .badge-new{
+    font-size:10px; font-weight:700; background:var(--rose); color:#fff; padding:2px 6px; border-radius:6px;
+  }
+  .preview-task{font-size:12.5px; color:var(--ink-muted); padding:2px 0;}
+  .preview-error{font-size:12.5px; color:var(--danger); padding:2px 0;}
+
+  .shop-item, .settings-row{
+    display:flex; align-items:center; gap:10px; background:var(--bg-elevated); border:1px solid var(--border);
+    border-radius:12px; padding:10px 12px;
+  }
+  .shop-item .name{flex:1; font-size:13.5px; font-weight:600;}
+  .shop-item .price{font-family:var(--font-hud); font-weight:700; color:var(--gold); font-size:13px;}
+
+  .subtabs{display:flex; gap:6px; background:var(--bg-sunken); padding:4px; border-radius:12px;}
+  .subtab-btn{
+    flex:1; border:none; background:none; padding:8px; border-radius:9px; font-weight:700; font-size:12.5px;
+    color:var(--ink-muted);
+  }
+  .subtab-btn.active{background:var(--bg-elevated); color:var(--ink);}
+  .subpane{display:none; flex-direction:column; gap:10px;}
+  .subpane.active{display:flex;}
+
+  .collection-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .collection-item{
+    background:var(--bg-elevated); border:1px solid var(--border); border-radius:12px; padding:10px 6px;
+    text-align:center; display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  .collection-item .shape{width:26px; height:26px;}
+  .collection-item .nm{font-size:10.5px; font-weight:600; line-height:1.3;}
+  .collection-item .rarity{font-size:9px; color:var(--ink-muted); font-family:var(--font-hud);}
+  .collection-item.equipped{border-color:var(--gold); box-shadow:0 0 0 1px var(--gold);}
+
+  .field{display:flex; flex-direction:column; gap:4px; flex:1;}
+  .field label{font-size:11px; color:var(--ink-muted); font-weight:600;}
+  .field input, .field select{
+    border:1px solid var(--border); background:var(--bg-sunken); color:var(--ink); border-radius:8px;
+    padding:8px 10px; font-size:13.5px;
+  }
+  .form-row{display:flex; gap:8px; align-items:flex-end;}
+  .settings-section{display:flex; flex-direction:column; gap:8px;}
+
+  .switch{position:relative; width:42px; height:24px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .switch .track{position:absolute; inset:0; background:var(--bg-sunken); border:1px solid var(--border); border-radius:999px; transition:.2s;}
+  .switch .thumb{position:absolute; width:18px; height:18px; border-radius:50%; background:var(--ink-muted); top:2px; left:2px; transition:.2s;}
+  .switch input:checked + .track{background:var(--teal); border-color:var(--teal);}
+  .switch input:checked + .track .thumb{transform:translateX(18px); background:#fff;}
+
+  #toast-root{position:fixed; top:calc(10px + env(safe-area-inset-top)); left:0; right:0; display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:none; z-index:80;}
+  .toast{
+    background:var(--ink); color:var(--bg); font-size:12.5px; font-weight:700; padding:8px 16px; border-radius:999px;
+    opacity:0; transform:translateY(-8px); animation:toast-in .2s ease forwards, toast-out .2s ease 1.3s forwards;
+    font-family:var(--font-hud);
+  }
+  @keyframes toast-in{to{opacity:1; transform:translateY(0);}}
+  @keyframes toast-out{to{opacity:0; transform:translateY(-8px);}}
+
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center;
+    z-index:100; padding:24px; opacity:0; animation:fade-in .2s ease forwards;
+  }
+  @keyframes fade-in{to{opacity:1;}}
+  .modal{
+    background:var(--bg-elevated); border:1px solid var(--border); border-radius:18px; padding:26px 22px;
+    max-width:320px; width:100%; text-align:center; transform:scale(.9); animation:pop-in .28s cubic-bezier(.2,1.4,.4,1) forwards;
+  }
+  @keyframes pop-in{to{transform:scale(1);}}
+  .modal .eyebrow{font-family:var(--font-hud); font-size:11px; letter-spacing:.1em; color:var(--gold); font-weight:700; text-transform:uppercase;}
+  .modal h2{font-size:22px; margin:6px 0 4px;}
+  .modal p{color:var(--ink-muted); font-size:13px; margin-bottom:16px;}
+  .modal-crest{width:76px; height:76px; margin:6px auto 12px;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.01ms !important; transition-duration:.01ms !important;}
+  }
+
+  .row-between{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .muted{color:var(--ink-muted); font-size:12px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <h1>クエスト勉強帳</h1>
+    <div class="balance-pill num" id="balance-pill">0円</div>
+  </header>
+
+  <main>
+    <section class="screen" id="screen-home">
+      <div class="card">
+        <div class="crest-wrap">
+          <div class="crest" id="home-crest"></div>
+          <div class="level-info">
+            <div class="level-title num" id="home-level-title">LV. 1</div>
+            <div class="level-name" id="home-level-name">見習い冒険者</div>
+            <div class="xp-bar-track"><div class="xp-bar-fill" id="home-xp-fill" style="width:0%"></div></div>
+            <div class="xp-bar-label num"><span id="home-xp-cur">0</span><span id="home-xp-next">/0 XP</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">今日のステータス</div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="v num" id="stat-today-xp">0</div><div class="l">今日のXP</div></div>
+          <div class="stat-box"><div class="v num" id="stat-streak">0</div><div class="l">連続日数</div></div>
+          <div class="stat-box"><div class="v num" id="stat-today-spend">0</div><div class="l">今日使った円</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">デイリーボーナス</div>
+        <div class="bonus-wrap" id="bonus-wrap"></div>
+        <p class="hint" style="margin-top:8px;">科目ごとに、その日最初のがんばりはXPが1.5倍。全科目そろうとまとめてボーナス。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">科目レベル</div>
+        <div id="home-subjects"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">おかあさんに共有</div>
+        <p class="hint" style="margin-bottom:10px;">今日の学習内容をまとめてコピー・送信できます。</p>
+        <button class="btn block secondary" id="btn-share">今日のサマリーを共有</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-tasks">
+      <div id="tasks-content"></div>
+    </section>
+
+    <section class="screen" id="screen-bulk">
+      <div class="card">
+        <div class="card-title">一括登録</div>
+        <p class="hint" style="margin-bottom:8px;">1行につき1科目。「科目：タスク1、タスク2」の形式で入力してください。</p>
+        <textarea class="bulk-input" id="bulk-textarea" placeholder="英語：単語30個、文法問題10問&#10;数学：チャート2問、過去問1年分"></textarea>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="btn secondary block" id="btn-preview">プレビュー</button>
+        </div>
+      </div>
+      <div class="card" id="preview-card" style="display:none;">
+        <div class="card-title">プレビュー</div>
+        <div id="preview-content"></div>
+        <button class="btn block" id="btn-commit" style="margin-top:12px;">この内容で登録する</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-shop">
+      <div class="subtabs">
+        <button class="subtab-btn active" data-subtab="buy">ショップ</button>
+        <button class="subtab-btn" data-subtab="collection">コレクション</button>
+      </div>
+      <div class="subpane active" id="subpane-buy">
+        <div class="card">
+          <div class="row-between">
+            <div class="card-title" style="margin:0;">貯金残高</div>
+            <div class="num" style="font-weight:800; font-size:18px; color:var(--gold);" id="shop-balance">0円</div>
+          </div>
+        </div>
+        <div id="shop-list"></div>
+      </div>
+      <div class="subpane" id="subpane-collection">
+        <div class="card">
+          <div class="card-title">アイコン</div>
+          <div class="collection-grid" id="col-icon"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">オーラ</div>
+          <div class="collection-grid" id="col-aura"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">称号</div>
+          <div class="collection-grid" id="col-title"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-settings">
+      <div class="card settings-section">
+        <div class="card-title">科目管理</div>
+        <div id="settings-subjects"></div>
+        <div class="form-row">
+          <div class="field"><label>新しい科目名</label><input type="text" id="new-subject-name" placeholder="例：国語"></div>
+          <button class="btn small" id="btn-add-subject">追加</button>
+        </div>
+      </div>
+
+      <div class="card settings-section">
+        <div class="card-title">ショップ項目</div>
+        <div id="settings-shop"></div>
+        <div class="form-row">
+          <div class="field"><label>項目名</label><input type="text" id="new-shop-name" placeholder="例：YouTube30分"></div>
+          <div class="field" style="flex:.6;"><label>値段(円)</label><input type="number" id="new-shop-price" min="0" placeholder="100"></div>
+          <button class="btn small" id="btn-add-shop">追加</button>
+        </div>
+      </div>
+
+      <div class="card settings-section">
+        <div class="card-title">サウンド</div>
+        <div class="row-between">
+          <span style="font-size:13.5px;">効果音を鳴らす</span>
+          <label class="switch"><input type="checkbox" id="sound-toggle" checked><span class="track"><span class="thumb"></span></span></label>
+        </div>
+      </div>
+
+      <div class="card settings-section">
+        <div class="card-title">データ管理</div>
+        <button class="btn secondary block" id="btn-export">エクスポート(JSONを保存)</button>
+        <button class="btn secondary block" id="btn-import">インポート(JSONを読み込む)</button>
+        <input type="file" id="import-file" accept="application/json" style="display:none;">
+        <button class="btn danger block" id="btn-reset">全データをリセット</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab-btn active" data-tab="home">
+      <svg viewBox="0 0 24 24"><path d="M4 11 L12 4 L20 11 M6 10 V20 H18 V10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ホーム
+    </button>
+    <button class="tab-btn" data-tab="tasks">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12 L11 15 L16 9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      タスク
+    </button>
+    <button class="tab-btn" data-tab="bulk">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke-linecap="round"/></svg>
+      一括登録
+    </button>
+    <button class="tab-btn" data-tab="shop">
+      <svg viewBox="0 0 24 24"><path d="M5 8 L6 4 H18 L19 8" stroke-linecap="round" stroke-linejoin="round"/><rect x="4" y="8" width="16" height="12" rx="2"/></svg>
+      ショップ
+    </button>
+    <button class="tab-btn" data-tab="settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke-linecap="round"/></svg>
+      設定
+    </button>
+  </nav>
+</div>
+
+<div id="toast-root"></div>
+<div id="modal-root"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- utilities ---------- */
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function pad(n){ return String(n).padStart(2,"0"); }
+function todayStr(d){ d=d||new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function yesterdayStr(){ var d=new Date(); d.setDate(d.getDate()-1); return todayStr(d); }
+function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function fmtYen(n){ return Math.round(n).toLocaleString("ja-JP")+"円"; }
+function qs(sel,root){ return (root||document).querySelector(sel); }
+function qsa(sel,root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); }
+
+var SUBJECT_COLORS = ["#4FD1AE","#E8B04B","#E8697A","#7C9CE0","#C77DFF","#5FD068","#F2A65A","#59B9C6"];
+function nextColor(state){ return SUBJECT_COLORS[state.subjects.length % SUBJECT_COLORS.length]; }
+
+/* ---------- storage ---------- */
+var STORAGE_KEY = "quest-study-tracker-v1";
+function defaultState(){
+  return {
+    version:1, xpTotal:0, balance:0,
+    subjects:[], tasks:[], logs:[], shopItems:[], purchases:[], inventory:[],
+    equipped:{icon:null,aura:null,title:null},
+    dailyBonus:{date:null, subjectsBonused:[], allBonusGranted:false},
+    streak:{current:0, longest:0, lastActiveDate:null},
+    settings:{sound:true},
+    ui:{activeTab:"home", shopSubtab:"buy"}
+  };
+}
+function loadState(){
+  try{
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    var parsed = JSON.parse(raw);
+    var d = defaultState();
+    for(var k in d){ if(!(k in parsed)) parsed[k]=d[k]; }
+    return parsed;
+  }catch(e){ return defaultState(); }
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+var state = loadState();
+
+/* ---------- leveling ---------- */
+function levelInfo(xp){
+  var level=1, need=60, total=0;
+  while(xp >= total+need){ total+=need; level++; need = 60+(level-1)*30; }
+  return {level:level, into:xp-total, need:need, base:total};
+}
+var LEVEL_TITLES = ["見習い冒険者","駆け出しの学徒","勤勉な旅人","知識の探求者","戦略家","不屈の挑戦者","賢者見習い","賢者","伝説の受験生","究極の合格者"];
+function levelTitle(level){ var i=clamp(level-1,0,LEVEL_TITLES.length-1); return LEVEL_TITLES[i]; }
+
+/* ---------- daily bonus / streak ---------- */
+function ensureDailyBonusFresh(){
+  var t = todayStr();
+  if(state.dailyBonus.date !== t){
+    state.dailyBonus = {date:t, subjectsBonused:[], allBonusGranted:false};
+  }
+}
+function updateStreak(){
+  var t = todayStr();
+  if(state.streak.lastActiveDate !== t){
+    if(state.streak.lastActiveDate === yesterdayStr()) state.streak.current += 1;
+    else state.streak.current = 1;
+    state.streak.lastActiveDate = t;
+    state.streak.longest = Math.max(state.streak.longest, state.streak.current);
+  }
+}
+
+/* ---------- gacha pools ---------- */
+var ICONS = [
+  {id:"spark", name:"ひらめきの星", shape:"star", rarity:"common"},
+  {id:"leaf", name:"新緑の葉", shape:"diamond", rarity:"common"},
+  {id:"flame", name:"闘志の炎", shape:"triangle", rarity:"common"},
+  {id:"wave", name:"凪の環", shape:"circle", rarity:"common"},
+  {id:"shield", name:"不屈の盾", shape:"hex", rarity:"rare"},
+  {id:"cross", name:"導きの印", shape:"cross", rarity:"rare"},
+  {id:"comet", name:"閃光の彗星", shape:"star", rarity:"epic"},
+  {id:"crown", name:"栄光の冠", shape:"hex", rarity:"epic"}
+];
+var AURAS = [
+  {id:"dawn", name:"夜明けのオーラ", colors:["#4FD1AE","#E8B04B"], rarity:"common"},
+  {id:"dusk", name:"黄昏のオーラ", colors:["#8F8CA6","#E8697A"], rarity:"common"},
+  {id:"forest", name:"深緑のオーラ", colors:["#2F855A","#4FD1AE"], rarity:"common"},
+  {id:"ember", name:"残り火のオーラ", colors:["#E8697A","#E8B04B"], rarity:"rare"},
+  {id:"aurora", name:"極光のオーラ", colors:["#4FD1AE","#7C9CE0","#E8697A"], rarity:"epic"},
+  {id:"gold", name:"黄金のオーラ", colors:["#E8B04B","#FFF3C4"], rarity:"epic"}
+];
+var TITLES = [
+  {id:"novice", name:"見習い冒険者", rarity:"common"},
+  {id:"diligent", name:"努力の徒", rarity:"common"},
+  {id:"wordsmith", name:"単語の探求者", rarity:"common"},
+  {id:"nightowl", name:"夜更けの学徒", rarity:"common"},
+  {id:"strategist", name:"戦略家", rarity:"rare"},
+  {id:"unstoppable", name:"止まらぬ者", rarity:"rare"},
+  {id:"sage", name:"賢者", rarity:"epic"},
+  {id:"legend", name:"伝説の受験生", rarity:"epic"}
+];
+var RARITY_WEIGHT = {common:60, rare:30, epic:10};
+function weightedPick(pool){
+  var total=0, i;
+  for(i=0;i<pool.length;i++) total += RARITY_WEIGHT[pool[i].rarity];
+  var r = Math.random()*total;
+  for(i=0;i<pool.length;i++){ r -= RARITY_WEIGHT[pool[i].rarity]; if(r<=0) return pool[i]; }
+  return pool[pool.length-1];
+}
+function gachaPull(){
+  var kinds = ["icon","aura","title"];
+  var kind = kinds[Math.floor(Math.random()*3)];
+  var pool = kind==="icon"?ICONS:kind==="aura"?AURAS:TITLES;
+  var item = weightedPick(pool);
+  var owned = state.inventory.some(function(i){ return i.poolId===item.id && i.kind===kind; });
+  if(owned){
+    var bonus = item.rarity==="epic"?40:item.rarity==="rare"?25:15;
+    state.balance += bonus;
+    state.xpTotal += bonus;
+    return {duplicate:true, item:item, kind:kind, bonus:bonus};
+  }
+  var entry = {id:uid(), poolId:item.id, kind:kind, name:item.name, rarity:item.rarity, obtainedAt:Date.now()};
+  state.inventory.push(entry);
+  return {duplicate:false, item:item, kind:kind, entry:entry};
+}
+
+/* ---------- XP application ---------- */
+function applyXP(subjectId, xpRaw){
+  ensureDailyBonusFresh();
+  var xp = xpRaw, bonusApplied=false;
+  if(xpRaw>0 && subjectId && state.dailyBonus.subjectsBonused.indexOf(subjectId)===-1){
+    xp = Math.round(xpRaw*1.5);
+    state.dailyBonus.subjectsBonused.push(subjectId);
+    bonusApplied = true;
+  }
+  var completeBonus = 0;
+  if(bonusApplied && state.subjects.length>0 && !state.dailyBonus.allBonusGranted){
+    var allDone = state.subjects.every(function(s){ return state.dailyBonus.subjectsBonused.indexOf(s.id)!==-1; });
+    if(allDone){ completeBonus = state.subjects.length*10; state.dailyBonus.allBonusGranted = true; }
+  }
+  var subject = state.subjects.find(function(s){ return s.id===subjectId; });
+  var beforeOverall = levelInfo(state.xpTotal);
+  var beforeSubject = subject ? levelInfo(subject.xpTotal) : null;
+
+  var totalAdd = xp + completeBonus;
+  state.xpTotal = Math.max(0, state.xpTotal + totalAdd);
+  state.balance = Math.max(0, state.balance + totalAdd);
+  if(subject) subject.xpTotal = Math.max(0, subject.xpTotal + xp);
+
+  var afterOverall = levelInfo(state.xpTotal);
+  var afterSubject = subject ? levelInfo(subject.xpTotal) : null;
+  var overallLevelUps = Math.max(0, afterOverall.level - beforeOverall.level);
+  var subjectLevelUps = subject ? Math.max(0, afterSubject.level - beforeSubject.level) : 0;
+
+  if(xpRaw>0) updateStreak();
+
+  var t = todayStr();
+  state.logs.push({id:uid(), date:t, ts:Date.now(), subjectId:subjectId, kind:"xp", amountXP:xp});
+  if(completeBonus>0) state.logs.push({id:uid(), date:t, ts:Date.now(), subjectId:null, kind:"bonus", amountXP:completeBonus});
+
+  var gachaResults = [];
+  var i;
+  for(i=0;i<overallLevelUps;i++) gachaResults.push(gachaPull());
+  for(i=0;i<subjectLevelUps;i++) gachaResults.push(gachaPull());
+
+  return {xp:xp, completeBonus:completeBonus, bonusApplied:bonusApplied, overallLevelUps:overallLevelUps,
+    subjectLevelUps:subjectLevelUps, gachaResults:gachaResults, subject:subject,
+    newOverallLevel:afterOverall.level, newSubjectLevel:afterSubject?afterSubject.level:null};
+}
+function revertXP(subjectId, amount){
+  var subject = state.subjects.find(function(s){ return s.id===subjectId; });
+  state.xpTotal = Math.max(0, state.xpTotal - amount);
+  state.balance = Math.max(0, state.balance - amount);
+  if(subject) subject.xpTotal = Math.max(0, subject.xpTotal - amount);
+  state.logs.push({id:uid(), date:todayStr(), ts:Date.now(), subjectId:subjectId, kind:"correction", amountXP:-amount});
+}
+
+/* ---------- task logic ---------- */
+function extractQuantity(str){
+  var m = str.match(/(\d+)\s*([^\d\s、,]{1,4})$/);
+  if(!m) return {hasQty:false, target:null, unit:null};
+  return {hasQty:true, target:parseInt(m[1],10), unit:m[2]};
+}
+function parseBulkText(text){
+  var lines = text.split("\n").map(function(l){return l.trim();}).filter(function(l){return l.length>0;});
+  var map = {}; var order = []; var errors = [];
+  lines.forEach(function(line){
+    var m = line.match(/^(.*?)[:：](.*)$/);
+    if(!m){ errors.push(line); return; }
+    var subjectName = m[1].trim(), rest = m[2].trim();
+    if(!subjectName || !rest){ errors.push(line); return; }
+    var taskStrings = rest.split(/[、,]/).map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
+    if(taskStrings.length===0){ errors.push(line); return; }
+    if(!map[subjectName]){ map[subjectName]={subjectName:subjectName, tasks:[]}; order.push(subjectName); }
+    taskStrings.forEach(function(str){
+      var q = extractQuantity(str);
+      map[subjectName].tasks.push({title:str, hasQty:q.hasQty, target:q.target, unit:q.unit});
+    });
+  });
+  var groups = order.map(function(name){
+    var existing = state.subjects.find(function(s){ return s.name===name; });
+    var g = map[name]; g.isNew = !existing; return g;
+  });
+  return {groups:groups, errors:errors};
+}
+function commitParsedGroups(groups){
+  var newSubjects=0, newTasks=0;
+  groups.forEach(function(g){
+    var subject = state.subjects.find(function(s){ return s.name===g.subjectName; });
+    if(!subject){
+      subject = {id:uid(), name:g.subjectName, unitPrice:2, checkboxPrice:15, color:nextColor(state), createdAt:Date.now(), xpTotal:0};
+      state.subjects.push(subject); newSubjects++;
+    }
+    g.tasks.forEach(function(t){
+      state.tasks.push({
+        id:uid(), subjectId:subject.id, title:t.title, hasQty:t.hasQty,
+        target:t.hasQty?t.target:null, unit:t.hasQty?t.unit:null,
+        progress:0, unitPriceOverride:null, completedAt:null, createdAt:Date.now(), xpGranted:0
+      });
+      newTasks++;
+    });
+  });
+  saveState();
+  return {newSubjects:newSubjects, newTasks:newTasks};
+}
+
+function incrementTask(taskId, deltaUnits){
+  var task = state.tasks.find(function(t){ return t.id===taskId; });
+  if(!task || task.completedAt) return null;
+  var subject = state.subjects.find(function(s){ return s.id===task.subjectId; });
+  var price = task.unitPriceOverride!=null ? task.unitPriceOverride : subject.unitPrice;
+  var maxDelta = task.target - task.progress;
+  var minDelta = -task.progress;
+  var applied = clamp(deltaUnits, minDelta, maxDelta);
+  if(applied===0) return null;
+  task.progress += applied;
+  var result;
+  if(applied>0){
+    result = applyXP(task.subjectId, applied*price);
+    task.xpGranted += result.xp;
+  } else {
+    var back = Math.min(task.xpGranted, -applied*price);
+    revertXP(task.subjectId, back);
+    task.xpGranted -= back;
+    result = {xp:-back, correction:true, gachaResults:[]};
+  }
+  var justCompleted = false;
+  if(task.progress>=task.target && !task.completedAt){ task.completedAt = Date.now(); justCompleted=true; }
+  saveState();
+  return {task:task, result:result, justCompleted:justCompleted};
+}
+function toggleCheckboxTask(taskId){
+  var task = state.tasks.find(function(t){ return t.id===taskId; });
+  if(!task) return null;
+  var subject = state.subjects.find(function(s){ return s.id===task.subjectId; });
+  var price = task.unitPriceOverride!=null ? task.unitPriceOverride : subject.checkboxPrice;
+  var result;
+  if(task.completedAt){
+    revertXP(task.subjectId, task.xpGranted);
+    task.xpGranted = 0; task.completedAt = null;
+    result = {xp:0, correction:true, gachaResults:[]};
+  } else {
+    result = applyXP(task.subjectId, price);
+    task.xpGranted = result.xp;
+    task.completedAt = Date.now();
+  }
+  saveState();
+  return {task:task, result:result};
+}
+function deleteTask(taskId){
+  var idx = state.tasks.findIndex(function(t){ return t.id===taskId; });
+  if(idx>=0) state.tasks.splice(idx,1);
+  saveState();
+}
+
+/* ---------- shop ---------- */
+function purchaseItem(itemId){
+  var item = state.shopItems.find(function(i){ return i.id===itemId; });
+  if(!item || state.balance < item.price) return null;
+  state.balance -= item.price;
+  state.purchases.push({id:uid(), itemId:item.id, itemName:item.name, price:item.price, ts:Date.now()});
+  state.logs.push({id:uid(), date:todayStr(), ts:Date.now(), subjectId:null, kind:"purchase", amountYen:-item.price, note:item.name});
+  saveState();
+  return item;
+}
+
+/* ---------- rendering: shapes ---------- */
+var SHAPE_CLIP = {
+  hex:"polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%)",
+  diamond:"polygon(50% 0%,100% 50%,50% 100%,0% 50%)",
+  triangle:"polygon(50% 0%,100% 100%,0% 100%)",
+  star:"polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)",
+  cross:"polygon(35% 0%,65% 0%,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0% 65%,0% 35%,35% 35%)"
+};
+function shapeStyle(shape,color){
+  if(shape==="circle") return "background:"+color+"; border-radius:50%;";
+  return "background:"+color+"; clip-path:"+SHAPE_CLIP[shape]+";";
+}
+function levelBandColor(level){
+  if(level>=10) return "var(--rose)";
+  if(level>=5) return "var(--gold)";
+  return "var(--teal)";
+}
+function crestHTML(level, equipped, size){
+  size = size||84;
+  var iconDef = equipped.icon ? ICONS.find(function(i){return i.id===equipped.icon;}) : null;
+  var auraDef = equipped.aura ? AURAS.find(function(a){return a.id===equipped.aura;}) : null;
+  var ringColor = auraDef ? auraDef.colors[0] : levelBandColor(level);
+  var ringGrad = auraDef ? "conic-gradient(from 0deg,"+auraDef.colors.join(",")+","+auraDef.colors[0]+")" : "none";
+  var iconShape = iconDef ? iconDef.shape : "circle";
+  var iconColor = iconDef ? levelBandColor(level) : levelBandColor(level);
+  var ringCount = clamp(Math.floor(level/3)+1, 1, 4);
+  var rings = "";
+  for(var i=0;i<ringCount;i++){
+    var inset = i*4;
+    rings += '<div class="crest-ring" style="inset:'+inset+'px;'+(auraDef?"border-color:transparent;background:"+ringGrad+";-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));":"border-color:"+ringColor+";")+'"></div>';
+  }
+  var iconSize = Math.round(size*0.4);
+  return '<div style="position:relative;width:'+size+'px;height:'+size+'px;">'+rings+
+    '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">'+
+    '<div style="width:'+iconSize+'px;height:'+iconSize+'px;'+shapeStyle(iconShape,iconColor)+'"></div></div></div>';
+}
+
+/* ---------- toast / modal ---------- */
+var TOAST_MAX = 2;
+function toast(msg){
+  var root = qs("#toast-root");
+  while(root.children.length >= TOAST_MAX) root.removeChild(root.firstChild);
+  var el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.remove(); }, 1600);
+}
+var modalQueue = [];
+function queueModal(node){ modalQueue.push(node); if(modalQueue.length===1) showNextModal(); }
+function showNextModal(){
+  var root = qs("#modal-root");
+  root.innerHTML = "";
+  if(modalQueue.length===0) return;
+  var backdrop = document.createElement("div");
+  backdrop.className = "modal-backdrop";
+  backdrop.appendChild(modalQueue[0]);
+  var closeBtn = document.createElement("button");
+  closeBtn.className = "btn block"; closeBtn.textContent = "とじる"; closeBtn.style.marginTop="4px";
+  modalQueue[0].appendChild(closeBtn);
+  closeBtn.addEventListener("click", function(){
+    modalQueue.shift(); showNextModal();
+  });
+  root.appendChild(backdrop);
+}
+function levelUpModal(kind, level, subjectName){
+  var div = document.createElement("div");
+  div.className = "modal";
+  div.innerHTML = '<div class="eyebrow">LEVEL UP</div>'+
+    '<div class="modal-crest">'+crestHTML(level, state.equipped, 76)+'</div>'+
+    '<h2 class="num">Lv.'+level+'</h2>'+
+    '<p>'+(kind==="overall" ? "総合レベルが上がりました！" : escapeHtml(subjectName)+"のレベルが上がりました！")+'</p>';
+  return div;
+}
+function gachaModal(res){
+  var div = document.createElement("div");
+  div.className = "modal";
+  if(res.duplicate){
+    div.innerHTML = '<div class="eyebrow">GACHA</div><h2>すでに持っている！</h2>'+
+      '<p>「'+escapeHtml(res.item.name)+'」は重複したので、代わりに<b class="num">+'+res.bonus+'円</b>もらいました。</p>';
+  } else {
+    var shapeBlock = res.kind==="icon" ? '<div style="width:56px;height:56px;margin:10px auto;'+shapeStyle(res.item.shape,"var(--gold)")+'"></div>' :
+      res.kind==="aura" ? '<div style="width:56px;height:56px;margin:10px auto;border-radius:50%;background:conic-gradient(from 0deg,'+res.item.colors.join(",")+')"></div>' :
+      '<div style="margin:14px auto;font-weight:800;font-size:16px;">「'+escapeHtml(res.item.name)+'」</div>';
+    div.innerHTML = '<div class="eyebrow">GACHA — '+res.item.rarity.toUpperCase()+'</div><h2>新しいアイテム！</h2>'+
+      shapeBlock +
+      (res.kind!=="title" ? '<p>'+escapeHtml(res.item.name)+'</p>' : '<p>コレクションに追加されました</p>');
+  }
+  return div;
+}
+
+/* ---------- sound ---------- */
+var audioCtx = null;
+function getAudioCtx(){
+  if(!state.settings.sound) return null;
+  if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } }
+  if(audioCtx.state==="suspended") audioCtx.resume();
+  return audioCtx;
+}
+function playTone(freqs, dur){
+  var ctx = getAudioCtx();
+  if(!ctx) return;
+  freqs.forEach(function(f,i){
+    var osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "sine"; osc.frequency.value = f;
+    var start = ctx.currentTime + i*dur;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(0.12, start+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start+dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(start); osc.stop(start+dur);
+  });
+}
+function sfxComplete(){ playTone([660,880],0.11); }
+function sfxLevelUp(){ playTone([523,659,784,1047],0.14); }
+function sfxGacha(){ playTone([440,554,659,880],0.09); }
+function sfxPurchase(){ playTone([523,392],0.13); }
+
+/* ---------- render: home ---------- */
+function renderHome(){
+  var overall = levelInfo(state.xpTotal);
+  qs("#home-crest").innerHTML = crestHTML(overall.level, state.equipped, 84)+
+    '<div class="crest-level num">'+overall.level+'</div>';
+  qs("#home-level-title").textContent = "LV. "+overall.level;
+  var titleDef = state.equipped.title ? TITLES.find(function(t){return t.id===state.equipped.title;}) : null;
+  qs("#home-level-name").textContent = titleDef ? titleDef.name : levelTitle(overall.level);
+  qs("#home-xp-fill").style.width = Math.round(overall.into/overall.need*100)+"%";
+  qs("#home-xp-cur").textContent = overall.into+" XP";
+  qs("#home-xp-next").textContent = " / "+overall.need+" XP";
+
+  var t = todayStr();
+  var todayXP = state.logs.filter(function(l){ return l.date===t && l.amountXP>0; }).reduce(function(a,l){return a+l.amountXP;},0);
+  var todaySpend = state.logs.filter(function(l){ return l.date===t && l.kind==="purchase"; }).reduce(function(a,l){return a-l.amountYen;},0);
+  qs("#stat-today-xp").textContent = todayXP;
+  qs("#stat-streak").textContent = state.streak.current;
+  qs("#stat-today-spend").textContent = todaySpend;
+
+  ensureDailyBonusFresh();
+  var bonusWrap = qs("#bonus-wrap");
+  if(state.subjects.length===0){
+    bonusWrap.innerHTML = '<span class="muted">科目を登録するとここに表示されます</span>';
+  } else {
+    bonusWrap.innerHTML = state.subjects.map(function(s){
+      var claimed = state.dailyBonus.subjectsBonused.indexOf(s.id)!==-1;
+      return '<span class="bonus-chip'+(claimed?" claimed":"")+'">'+(claimed?"✓ ":"")+escapeHtml(s.name)+'</span>';
+    }).join("");
+  }
+
+  var subjWrap = qs("#home-subjects");
+  if(state.subjects.length===0){
+    subjWrap.innerHTML = '<div class="empty">まだ科目がありません。「一括登録」からタスクを追加してみましょう。</div>';
+  } else {
+    subjWrap.innerHTML = state.subjects.map(function(s){
+      var li = levelInfo(s.xpTotal);
+      var pct = Math.round(li.into/li.need*100);
+      return '<div class="subject-mini">'+
+        '<div class="dot" style="background:'+s.color+'"></div>'+
+        '<div class="name">'+escapeHtml(s.name)+'</div>'+
+        '<div class="mini-bar-track"><div class="mini-bar-fill" style="width:'+pct+'%;background:'+s.color+'"></div></div>'+
+        '<div class="lv num">Lv.'+li.level+'</div>'+
+        '</div>';
+    }).join("");
+  }
+
+  qs("#balance-pill").textContent = fmtYen(state.balance);
+}
+
+/* ---------- render: tasks ---------- */
+function renderTasks(){
+  var wrap = qs("#tasks-content");
+  if(state.subjects.length===0){
+    wrap.innerHTML = '<div class="card"><div class="empty">タスクがまだありません。「一括登録」タブから追加してください。</div></div>';
+    return;
+  }
+  var html = "";
+  state.subjects.forEach(function(s){
+    var active = state.tasks.filter(function(t){ return t.subjectId===s.id && !t.completedAt; });
+    html += '<details class="subject-group card" open>';
+    html += '<summary><span class="dot" style="background:'+s.color+'"></span>'+escapeHtml(s.name)+
+      ' <span class="muted num">Lv.'+levelInfo(s.xpTotal).level+'</span><span class="chev">▸</span></summary>';
+    if(active.length===0){
+      html += '<div class="empty" style="padding:14px 4px;">アクティブなタスクはありません</div>';
+    } else {
+      html += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">';
+      active.forEach(function(task){ html += taskRowHTML(task, s); });
+      html += '</div>';
+    }
+    html += '</details>';
+  });
+  var archived = state.tasks.filter(function(t){ return t.completedAt; }).sort(function(a,b){return b.completedAt-a.completedAt;});
+  html += '<details class="subject-group card">';
+  html += '<summary>アーカイブ（達成済み） <span class="muted num">'+archived.length+'</span><span class="chev">▸</span></summary>';
+  if(archived.length===0){
+    html += '<div class="empty" style="padding:14px 4px;">まだありません</div>';
+  } else {
+    html += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">';
+    archived.forEach(function(task){
+      var s = state.subjects.find(function(x){return x.id===task.subjectId;});
+      html += taskRowHTML(task, s, true);
+    });
+    html += '</div>';
+  }
+  html += '</details>';
+  wrap.innerHTML = html;
+}
+function taskRowHTML(task, subject, archivedView){
+  var color = subject ? subject.color : "var(--ink-muted)";
+  if(task.hasQty){
+    var pct = Math.round(task.progress/task.target*100);
+    return '<div class="task-row'+(task.completedAt?" done":"")+'" data-task-id="'+task.id+'">'+
+      '<div class="task-main">'+
+        '<div class="task-title'+(task.completedAt?" done":"")+'">'+escapeHtml(task.title)+'</div>'+
+        '<div class="task-progress-row">'+
+          '<div class="task-bar-track"><div class="task-bar-fill" style="width:'+pct+'%;background:'+color+'"></div></div>'+
+          '<div class="task-num">'+task.progress+'/'+task.target+(task.unit?escapeHtml(task.unit):"")+'</div>'+
+        '</div>'+
+      '</div>'+
+      (archivedView ? '' :
+      '<div class="step-btns">'+
+        '<button class="step-btn" data-act="dec" data-task-id="'+task.id+'">−</button>'+
+        '<button class="step-btn" data-act="inc" data-task-id="'+task.id+'">＋</button>'+
+      '</div>')+
+      '<button class="task-del" data-act="del" data-task-id="'+task.id+'"><svg viewBox="0 0 24 24"><path d="M5 6h14M9 6V4h6v2M7 6l1 14h8l1-14" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
+      '</div>';
+  }
+  return '<div class="task-row'+(task.completedAt?" done":"")+'" data-task-id="'+task.id+'">'+
+    '<button class="task-check'+(task.completedAt?" checked":"")+'" data-act="check" data-task-id="'+task.id+'" style="'+(task.completedAt?"background:"+color+";border-color:"+color+";":"")+'">'+
+      '<svg viewBox="0 0 24 24"><path d="M4 12l5 5 11-11"/></svg></button>'+
+    '<div class="task-main"><div class="task-title'+(task.completedAt?" done":"")+'">'+escapeHtml(task.title)+'</div></div>'+
+    '<button class="task-del" data-act="del" data-task-id="'+task.id+'"><svg viewBox="0 0 24 24"><path d="M5 6h14M9 6V4h6v2M7 6l1 14h8l1-14" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
+    '</div>';
+}
+
+/* ---------- render: shop ---------- */
+function renderShop(){
+  qs("#shop-balance").textContent = fmtYen(state.balance);
+  var list = qs("#shop-list");
+  if(state.shopItems.length===0){
+    list.innerHTML = '<div class="card"><div class="empty">「設定」タブからごほうび項目を追加してください</div></div>';
+  } else {
+    list.innerHTML = state.shopItems.map(function(item){
+      var can = state.balance >= item.price;
+      return '<div class="shop-item"><div class="name">'+escapeHtml(item.name)+'</div>'+
+        '<div class="price num">'+item.price+'円</div>'+
+        '<button class="btn small" data-act="buy" data-item-id="'+item.id+'" '+(can?"":"disabled")+'>購入</button></div>';
+    }).join("");
+  }
+
+  function renderCollection(kind, containerId, pool){
+    var owned = state.inventory.filter(function(i){ return i.kind===kind; });
+    var container = qs(containerId);
+    if(owned.length===0){ container.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:14px 0;">まだありません</div>'; return; }
+    container.innerHTML = owned.map(function(entry){
+      var def = pool.find(function(p){ return p.id===entry.poolId; });
+      var isEq = state.equipped[kind]===entry.poolId;
+      var shapeHtml = kind==="icon" ? '<div class="shape" style="'+shapeStyle(def.shape,"var(--gold)")+'"></div>' :
+        kind==="aura" ? '<div class="shape" style="border-radius:50%;background:conic-gradient(from 0deg,'+def.colors.join(",")+')"></div>' :
+        '<div class="shape" style="display:flex;align-items:center;justify-content:center;font-size:16px;">🏅</div>';
+      return '<div class="collection-item'+(isEq?" equipped":"")+'" data-act="equip" data-kind="'+kind+'" data-pool-id="'+entry.poolId+'">'+
+        shapeHtml+'<div class="nm">'+escapeHtml(def.name)+'</div><div class="rarity">'+(isEq?"装備中":def.rarity)+'</div></div>';
+    }).join("");
+  }
+  renderCollection("icon","#col-icon",ICONS);
+  renderCollection("aura","#col-aura",AURAS);
+  renderCollection("title","#col-title",TITLES);
+}
+
+/* ---------- render: settings ---------- */
+function renderSettings(){
+  var wrap = qs("#settings-subjects");
+  if(state.subjects.length===0){
+    wrap.innerHTML = '<div class="empty">まだ科目がありません</div>';
+  } else {
+    wrap.innerHTML = state.subjects.map(function(s){
+      return '<div class="settings-row">'+
+        '<div class="dot" style="background:'+s.color+'"></div>'+
+        '<div class="field" style="flex:1;"><label>科目名</label><input type="text" data-field="name" data-subject-id="'+s.id+'" value="'+escapeHtml(s.name)+'"></div>'+
+        '<div class="field" style="flex:.7;"><label>単価(円/個)</label><input type="number" min="0" data-field="unitPrice" data-subject-id="'+s.id+'" value="'+s.unitPrice+'"></div>'+
+        '<div class="field" style="flex:.7;"><label>チェック単価</label><input type="number" min="0" data-field="checkboxPrice" data-subject-id="'+s.id+'" value="'+s.checkboxPrice+'"></div>'+
+        '</div>';
+    }).join("");
+  }
+  var shopWrap = qs("#settings-shop");
+  if(state.shopItems.length===0){
+    shopWrap.innerHTML = '<div class="empty">まだ項目がありません</div>';
+  } else {
+    shopWrap.innerHTML = state.shopItems.map(function(item){
+      return '<div class="shop-item"><div class="name">'+escapeHtml(item.name)+'</div>'+
+        '<div class="price num">'+item.price+'円</div>'+
+        '<button class="task-del" data-act="del-shop" data-item-id="'+item.id+'"><svg viewBox="0 0 24 24"><path d="M5 6h14M9 6V4h6v2M7 6l1 14h8l1-14" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>';
+    }).join("");
+  }
+  qs("#sound-toggle").checked = state.settings.sound;
+}
+
+/* ---------- render: bulk preview ---------- */
+function renderPreview(parsed){
+  var card = qs("#preview-card");
+  var content = qs("#preview-content");
+  if(parsed.groups.length===0 && parsed.errors.length===0){
+    card.style.display = "none"; return;
+  }
+  card.style.display = "block";
+  var html = "";
+  parsed.groups.forEach(function(g){
+    html += '<div class="preview-group"><div class="head">'+escapeHtml(g.subjectName)+(g.isNew?'<span class="badge-new">新規</span>':'')+'</div>';
+    g.tasks.forEach(function(t){
+      html += '<div class="preview-task">・'+escapeHtml(t.title)+(t.hasQty?' <span class="num">(目標 '+t.target+escapeHtml(t.unit||"")+')</span>':' (チェック式)')+'</div>';
+    });
+    html += '</div>';
+  });
+  parsed.errors.forEach(function(e){
+    html += '<div class="preview-error">認識できませんでした： '+escapeHtml(e)+'</div>';
+  });
+  content.innerHTML = html;
+}
+
+/* ---------- share ---------- */
+function buildShareText(){
+  var t = todayStr();
+  var overall = levelInfo(state.xpTotal);
+  var todayXP = state.logs.filter(function(l){ return l.date===t && l.amountXP>0; }).reduce(function(a,l){return a+l.amountXP;},0);
+  var todaySpend = state.logs.filter(function(l){ return l.date===t && l.kind==="purchase"; }).reduce(function(a,l){return a-l.amountYen;},0);
+  var completedToday = state.tasks.filter(function(tk){ return tk.completedAt && todayStr(new Date(tk.completedAt))===t; });
+  var lines = [];
+  lines.push("【今日の学習サマリー】"+t);
+  lines.push("総合 Lv."+overall.level+"（累計XP "+state.xpTotal+"）");
+  lines.push("今日獲得したXP：+"+todayXP);
+  lines.push("連続学習日数："+state.streak.current+"日");
+  if(completedToday.length>0){
+    lines.push("完了したタスク：");
+    completedToday.forEach(function(tk){ lines.push("・"+tk.title); });
+  }
+  lines.push("今日使った金額："+todaySpend+"円");
+  lines.push("貯金残高："+Math.round(state.balance)+"円");
+  return lines.join("\n");
+}
+
+/* ---------- render dispatcher ---------- */
+function renderAll(){
+  renderHome();
+  renderTasks();
+  renderShop();
+  renderSettings();
+}
+
+/* ---------- feedback flow ---------- */
+function handleResult(result, opts){
+  opts = opts||{};
+  if(!result) return;
+  if(result.correction){ toast(result.xp+" XP"); return; }
+  var msgs = [];
+  if(result.xp) msgs.push("+"+result.xp+" XP"+(opts.bonusNote?"":""));
+  if(result.completeBonus) msgs.push("コンプリートボーナス +"+result.completeBonus+" XP！");
+  msgs.forEach(function(m){ toast(m); });
+  sfxComplete();
+  if(result.overallLevelUps>0 || result.subjectLevelUps>0){
+    sfxLevelUp();
+    if(result.overallLevelUps>0) queueModal(levelUpModal("overall", result.newOverallLevel));
+    if(result.subjectLevelUps>0 && result.subject) queueModal(levelUpModal("subject", result.newSubjectLevel, result.subject.name));
+  }
+  if(result.gachaResults && result.gachaResults.length>0){
+    sfxGacha();
+    result.gachaResults.forEach(function(r){ queueModal(gachaModal(r)); });
+  }
+}
+
+/* ---------- events ---------- */
+function switchTab(tab){
+  state.ui.activeTab = tab; saveState();
+  qsa(".screen").forEach(function(s){ s.classList.remove("active"); });
+  qs("#screen-"+tab).classList.add("active");
+  qsa(".tab-btn").forEach(function(b){ b.classList.toggle("active", b.dataset.tab===tab); });
+}
+qsa(".tab-btn").forEach(function(btn){
+  btn.addEventListener("click", function(){ switchTab(btn.dataset.tab); });
+});
+
+qsa(".subtab-btn").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    state.ui.shopSubtab = btn.dataset.subtab; saveState();
+    qsa(".subtab-btn").forEach(function(b){ b.classList.toggle("active", b===btn); });
+    qsa(".subpane").forEach(function(p){ p.classList.remove("active"); });
+    qs("#subpane-"+btn.dataset.subtab).classList.add("active");
+  });
+});
+
+qs("#btn-preview").addEventListener("click", function(){
+  var text = qs("#bulk-textarea").value;
+  var parsed = parseBulkText(text);
+  renderPreview(parsed);
+  qs("#btn-commit").onclick = function(){
+    var res = commitParsedGroups(parsed.groups);
+    toast("科目"+res.newSubjects+"件・タスク"+res.newTasks+"件を登録しました");
+    qs("#bulk-textarea").value = "";
+    qs("#preview-card").style.display = "none";
+    renderAll();
+  };
+});
+
+document.getElementById("app").addEventListener("click", function(e){
+  var el = e.target.closest("[data-act]");
+  if(!el) return;
+  var act = el.dataset.act;
+  if(act==="inc"){
+    var r = incrementTask(el.dataset.taskId, 1);
+    if(r) handleResult(r.result);
+  } else if(act==="dec"){
+    var r2 = incrementTask(el.dataset.taskId, -1);
+    if(r2) handleResult(r2.result);
+  } else if(act==="check"){
+    var r3 = toggleCheckboxTask(el.dataset.taskId);
+    if(r3) handleResult(r3.result);
+  } else if(act==="del"){
+    if(confirm("このタスクを削除しますか？")) deleteTask(el.dataset.taskId);
+  } else if(act==="buy"){
+    var item = purchaseItem(el.dataset.itemId);
+    if(item){ sfxPurchase(); toast("「"+item.name+"」を購入しました"); }
+  } else if(act==="equip"){
+    var kind = el.dataset.kind, poolId = el.dataset.poolId;
+    state.equipped[kind] = state.equipped[kind]===poolId ? null : poolId;
+    saveState();
+  } else if(act==="del-shop"){
+    var idx = state.shopItems.findIndex(function(i){return i.id===el.dataset.itemId;});
+    if(idx>=0){ state.shopItems.splice(idx,1); saveState(); }
+  }
+  renderAll();
+});
+
+qs("#btn-add-subject").addEventListener("click", function(){
+  var input = qs("#new-subject-name");
+  var name = input.value.trim();
+  if(!name) return;
+  if(state.subjects.some(function(s){return s.name===name;})){ toast("すでに存在する科目です"); return; }
+  state.subjects.push({id:uid(), name:name, unitPrice:2, checkboxPrice:15, color:nextColor(state), createdAt:Date.now(), xpTotal:0});
+  saveState(); input.value=""; renderAll();
+});
+qs("#btn-add-shop").addEventListener("click", function(){
+  var nameInput = qs("#new-shop-name"), priceInput = qs("#new-shop-price");
+  var name = nameInput.value.trim(); var price = parseInt(priceInput.value,10);
+  if(!name || isNaN(price) || price<0) return;
+  state.shopItems.push({id:uid(), name:name, price:price, createdAt:Date.now()});
+  saveState(); nameInput.value=""; priceInput.value=""; renderAll();
+});
+
+document.getElementById("settings-subjects").addEventListener("change", function(e){
+  var el = e.target.closest("[data-field]");
+  if(!el) return;
+  var s = state.subjects.find(function(x){return x.id===el.dataset.subjectId;});
+  if(!s) return;
+  if(el.dataset.field==="name"){
+    var v = el.value.trim();
+    if(v) s.name = v;
+  } else {
+    var num = parseFloat(el.value);
+    if(!isNaN(num) && num>=0) s[el.dataset.field] = num;
+  }
+  saveState(); renderAll();
+});
+
+qs("#sound-toggle").addEventListener("change", function(e){
+  state.settings.sound = e.target.checked; saveState();
+});
+
+qs("#btn-share").addEventListener("click", function(){
+  var text = buildShareText();
+  if(navigator.share){
+    navigator.share({text:text}).catch(function(){});
+  } else if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){ toast("コピーしました"); }).catch(function(){ fallbackCopy(text); });
+  } else {
+    fallbackCopy(text);
+  }
+});
+function fallbackCopy(text){
+  var ta = document.createElement("textarea");
+  ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try{ document.execCommand("copy"); toast("コピーしました"); }catch(e){ toast("コピーに失敗しました"); }
+  ta.remove();
+}
+
+qs("#btn-export").addEventListener("click", function(){
+  var blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "quest-study-data-"+todayStr()+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+qs("#btn-import").addEventListener("click", function(){ qs("#import-file").click(); });
+qs("#import-file").addEventListener("change", function(e){
+  var file = e.target.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var parsed = JSON.parse(reader.result);
+      if(!confirm("現在のデータを上書きしてインポートします。よろしいですか？")) return;
+      var d = defaultState();
+      for(var k in d){ if(!(k in parsed)) parsed[k]=d[k]; }
+      state = parsed; saveState(); renderAll();
+      toast("インポートしました");
+    }catch(err){ toast("読み込みに失敗しました"); }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+qs("#btn-reset").addEventListener("click", function(){
+  if(!confirm("本当にすべてのデータを削除しますか？この操作は取り消せません。")) return;
+  state = defaultState(); saveState(); renderAll();
+  toast("データをリセットしました");
+});
+
+/* ---------- app icon (canvas -> data URI) ---------- */
+function generateAppIcon(){
+  var c = document.createElement("canvas"); c.width=180; c.height=180;
+  var ctx = c.getContext("2d");
+  var grad = ctx.createLinearGradient(0,0,180,180);
+  grad.addColorStop(0,"#141420"); grad.addColorStop(1,"#1E1E2C");
+  ctx.fillStyle = grad; ctx.fillRect(0,0,180,180);
+  ctx.strokeStyle = "#4FD1AE"; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(90,90,64,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle = "#E8B04B";
+  ctx.beginPath();
+  var cx=90, cy=90, spikes=5, outer=34, inner=15;
+  var rot = Math.PI/2*3, step = Math.PI/spikes;
+  ctx.moveTo(cx, cy-outer);
+  for(var i=0;i<spikes;i++){
+    var x1=cx+Math.cos(rot)*outer, y1=cy+Math.sin(rot)*outer; ctx.lineTo(x1,y1); rot+=step;
+    var x2=cx+Math.cos(rot)*inner, y2=cy+Math.sin(rot)*inner; ctx.lineTo(x2,y2); rot+=step;
+  }
+  ctx.closePath(); ctx.fill();
+  var url = c.toDataURL("image/png");
+  qs("#apple-icon-link").href = url;
+  qs("#favicon-link").href = url;
+}
+
+/* ---------- init ---------- */
+function init(){
+  generateAppIcon();
+  switchTab(state.ui.activeTab || "home");
+  qsa(".subtab-btn").forEach(function(b){ b.classList.toggle("active", b.dataset.subtab===(state.ui.shopSubtab||"buy")); });
+  qsa(".subpane").forEach(function(p){ p.classList.toggle("active", p.id==="subpane-"+(state.ui.shopSubtab||"buy")); });
+  renderAll();
+}
+init();
+
+})();
+</script>
+</body>
+</html>
