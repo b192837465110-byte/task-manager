@@ -358,6 +358,33 @@
         <div id="preview-content"></div>
         <button class="btn block" id="btn-commit" style="margin-top:12px;">この内容で登録する</button>
       </div>
+
+      <div class="card">
+        <div class="card-title">リマインダー連携</div>
+        <p class="hint" style="margin-bottom:8px;">Appleリマインダーの「学習計画」リストの項目を、1行に1件ずつ貼り付けてください。行末に「(2026-07-20)」の形式で日付を書くと期限として登録されます。取り込んだタスクは科目「学習計画」にチェック式タスクとして追加され、同じタイトルは重複登録されません。</p>
+        <textarea class="bulk-input" id="reminder-textarea" placeholder="英単語を50個復習する (2026-07-20)&#10;数学の過去問を1年分解く"></textarea>
+        <button class="btn block" id="btn-reminder-import" style="margin-top:10px;">取り込む</button>
+
+        <details class="subject-group" style="margin-top:14px;">
+          <summary>iPhoneショートカットで自動連携する方法<span class="chev">▸</span></summary>
+          <div class="hint" style="line-height:1.8; padding:4px 0 6px;">
+            <b>方法A：コピー＆貼り付け</b><br>
+            1. ショートカットアプリで新規ショートカットを作成<br>
+            2.「リストからリマインダーを取得」→ リスト「学習計画」、完了していないものだけに絞る<br>
+            3.「テキストを結合」でリマインダー名を改行区切りの1つのテキストにまとめる<br>
+            4.「クリップボードにコピー」を追加<br>
+            5. このアプリに戻り、上の入力欄に貼り付けて「取り込む」を押す<br><br>
+            <b>方法B：URLを開いてワンタップ連携</b><br>
+            手順1〜3は同じ。続けて：<br>
+            4.「URLエンコード」でテキストをエンコード<br>
+            5.「URLを開く」→ このアプリのURLの末尾に <code>?remind=</code> を付けてエンコード済みテキストを続ける<br>
+            （例：<code>https://あなたのアプリのURL/?remind=エンコード済みテキスト</code>）<br>
+            6. ショートカットを実行するとこのアプリが開き、自動でタスクが取り込まれます<br>
+            「オートメーション」に登録すれば、毎朝決まった時刻などに自動実行できます。<br><br>
+            ※ 同じタイトルのタスクはスキップされるので、何度実行しても重複しません。
+          </div>
+        </details>
+      </div>
     </section>
 
     <section class="screen" id="screen-shop">
@@ -690,6 +717,53 @@ function commitParsedGroups(groups, dueInfo){
   });
   saveState();
   return {newSubjects:newSubjects, newTasks:newTasks};
+}
+
+/* ---------- reminder app integration ---------- */
+var REMINDER_SUBJECT_NAME = "学習計画";
+function parseReminderText(text){
+  return text.split("\n").map(function(l){return l.trim();}).filter(function(l){return l.length>0;})
+    .map(function(line){
+      line = line.replace(/^[-・*□☐✓✔]+\s*/, "");
+      var m = line.match(/^(.+?)\s*(?:[\(（]\s*(\d{4}-\d{2}-\d{2})\s*[\)）]|@(\d{4}-\d{2}-\d{2}))\s*$/);
+      if(m) return {title:m[1].trim(), dueDate:(m[2]||m[3])};
+      return {title:line, dueDate:null};
+    }).filter(function(it){ return it.title.length>0; });
+}
+function commitReminderImport(items){
+  var subject = state.subjects.find(function(s){ return s.name===REMINDER_SUBJECT_NAME; });
+  if(!subject){
+    subject = {id:uid(), name:REMINDER_SUBJECT_NAME, unitPrice:2, checkboxPrice:15, color:nextColor(state), createdAt:Date.now(), xpTotal:0};
+    state.subjects.push(subject);
+  }
+  var existingTitles = state.tasks.filter(function(t){ return t.subjectId===subject.id; })
+    .map(function(t){ return t.title; });
+  var newTasks=0, skipped=0;
+  items.forEach(function(it){
+    if(existingTitles.indexOf(it.title)!==-1){ skipped++; return; }
+    state.tasks.push({
+      id:uid(), subjectId:subject.id, title:it.title, hasQty:false,
+      target:null, unit:null, progress:0, unitPriceOverride:null, completedAt:null,
+      createdAt:Date.now(), xpGranted:0, lastActivityAt:null, examId:null, dueDate:it.dueDate||null
+    });
+    existingTitles.push(it.title);
+    newTasks++;
+  });
+  saveState();
+  return {newTasks:newTasks, skipped:skipped};
+}
+function checkReminderUrlImport(){
+  var params = new URLSearchParams(location.search);
+  var raw = params.get("remind");
+  if(!raw) return;
+  var items = parseReminderText(raw);
+  if(items.length){
+    var res = commitReminderImport(items);
+    toast("リマインダーからタスク"+res.newTasks+"件を取り込みました"+(res.skipped?"（重複"+res.skipped+"件はスキップ）":""));
+  }
+  var url = new URL(location.href);
+  url.searchParams.delete("remind");
+  history.replaceState(null, "", url.pathname+url.search+url.hash);
 }
 
 function incrementTask(taskId, deltaUnits){
@@ -1296,6 +1370,16 @@ qs("#bulk-exam-select").addEventListener("change", function(e){
   qs("#bulk-custom-date-wrap").style.display = e.target.value==="custom" ? "flex" : "none";
 });
 
+qs("#btn-reminder-import").addEventListener("click", function(){
+  var text = qs("#reminder-textarea").value;
+  var items = parseReminderText(text);
+  if(items.length===0){ toast("インポートする内容がありません"); return; }
+  var res = commitReminderImport(items);
+  qs("#reminder-textarea").value = "";
+  toast("タスク"+res.newTasks+"件を取り込みました"+(res.skipped?"（重複"+res.skipped+"件はスキップ）":""));
+  renderAll();
+});
+
 document.getElementById("app").addEventListener("click", function(e){
   var el = e.target.closest("[data-act]");
   if(!el) return;
@@ -1439,6 +1523,7 @@ function generateAppIcon(){
 /* ---------- init ---------- */
 function init(){
   generateAppIcon();
+  checkReminderUrlImport();
   switchTab(state.ui.activeTab || "home");
   qsa(".subtab-btn").forEach(function(b){ b.classList.toggle("active", b.dataset.subtab===(state.ui.shopSubtab||"buy")); });
   qsa(".subpane").forEach(function(p){ p.classList.toggle("active", p.id==="subpane-"+(state.ui.shopSubtab||"buy")); });
