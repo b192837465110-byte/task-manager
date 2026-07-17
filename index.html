@@ -179,6 +179,26 @@
   textarea.bulk-input:focus, input:focus, select:focus{outline:2px solid var(--gold); outline-offset:1px;}
   .hint{font-size:12px; color:var(--ink-muted); line-height:1.6;}
 
+  .countdown-hero{display:flex; align-items:baseline; gap:6px;}
+  .countdown-days{font-family:var(--font-hud); font-weight:800; font-size:36px; color:var(--gold); line-height:1;}
+  .countdown-label{font-size:13px; color:var(--ink-muted);}
+  .countdown-name{font-size:13.5px; font-weight:700; margin-top:4px;}
+  .countdown-list{margin-top:10px; display:flex; flex-direction:column;}
+  .countdown-row{display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink-muted); padding:6px 0; border-top:1px solid var(--border);}
+  .countdown-row .d{font-family:var(--font-hud); color:var(--ink);}
+  .countdown-row.past{opacity:.5;}
+
+  .due-chip{font-family:var(--font-hud); font-size:10px; font-weight:700; padding:2px 6px; border-radius:6px; white-space:nowrap; display:inline-block;}
+  .due-chip.ok{background:var(--bg-sunken); color:var(--ink-muted); border:1px solid var(--border);}
+  .due-chip.soon{background:var(--gold); color:#1C1B22;}
+  .due-chip.urgent{background:var(--rose); color:#1C1B22;}
+  .due-chip.over{background:var(--danger); color:#fff;}
+
+  .today-task-row{display:flex; align-items:center; gap:8px; padding:7px 0; border-top:1px solid var(--border); font-size:12.5px;}
+  .today-task-row:first-child{border-top:none;}
+  .today-task-row .name{flex:1; overflow-wrap:anywhere;}
+  .today-task-row .amt{font-family:var(--font-hud); font-weight:700; color:var(--gold); white-space:nowrap;}
+
   .preview-group{border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-top:8px;}
   .preview-group .head{display:flex; align-items:center; gap:6px; font-weight:700; font-size:13px; margin-bottom:6px;}
   .badge-new{
@@ -282,6 +302,11 @@
         </div>
       </div>
 
+      <div class="card" id="countdown-card">
+        <div class="card-title">目標までのカウントダウン</div>
+        <div id="countdown-content"></div>
+      </div>
+
       <div class="card">
         <div class="card-title">今日のステータス</div>
         <div class="stat-row">
@@ -294,18 +319,14 @@
       <div class="card">
         <div class="card-title">デイリーボーナス</div>
         <div class="bonus-wrap" id="bonus-wrap"></div>
-        <p class="hint" style="margin-top:8px;">科目ごとに、その日最初のがんばりはXPが1.5倍。全科目そろうとまとめてボーナス。</p>
+        <p class="hint" style="margin:8px 0 14px;">科目ごとに、その日最初のがんばりはXPが1.5倍。全科目そろうとまとめてボーナス。</p>
+        <div class="card-title">今日やったタスク</div>
+        <div id="today-tasks"></div>
       </div>
 
       <div class="card">
         <div class="card-title">科目レベル</div>
         <div id="home-subjects"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">おかあさんに共有</div>
-        <p class="hint" style="margin-bottom:10px;">今日の学習内容をまとめてコピー・送信できます。</p>
-        <button class="btn block secondary" id="btn-share">今日のサマリーを共有</button>
       </div>
     </section>
 
@@ -318,6 +339,16 @@
         <div class="card-title">一括登録</div>
         <p class="hint" style="margin-bottom:8px;">1行につき1科目。「科目：タスク1、タスク2」の形式で入力してください。</p>
         <textarea class="bulk-input" id="bulk-textarea" placeholder="英語：単語30個、文法問題10問&#10;数学：チャート2問、過去問1年分"></textarea>
+        <div class="form-row" style="margin-top:10px;">
+          <div class="field">
+            <label>期限(任意)</label>
+            <select id="bulk-exam-select"><option value="">期限なし</option><option value="custom">日付を指定...</option></select>
+          </div>
+          <div class="field" id="bulk-custom-date-wrap" style="display:none;">
+            <label>日付</label>
+            <input type="date" id="bulk-custom-date">
+          </div>
+        </div>
         <div style="display:flex; gap:8px; margin-top:10px;">
           <button class="btn secondary block" id="btn-preview">プレビュー</button>
         </div>
@@ -360,6 +391,16 @@
     </section>
 
     <section class="screen" id="screen-settings">
+      <div class="card settings-section">
+        <div class="card-title">目標日程(模試・受験)</div>
+        <div id="settings-exams"></div>
+        <div class="form-row">
+          <div class="field"><label>名前</label><input type="text" id="new-exam-name" placeholder="例：第1回模試"></div>
+          <div class="field" style="flex:.8;"><label>日付</label><input type="date" id="new-exam-date"></div>
+          <button class="btn small" id="btn-add-exam">追加</button>
+        </div>
+      </div>
+
       <div class="card settings-section">
         <div class="card-title">科目管理</div>
         <div id="settings-subjects"></div>
@@ -447,7 +488,7 @@ var STORAGE_KEY = "quest-study-tracker-v1";
 function defaultState(){
   return {
     version:1, xpTotal:0, balance:0,
-    subjects:[], tasks:[], logs:[], shopItems:[], purchases:[], inventory:[],
+    subjects:[], tasks:[], logs:[], shopItems:[], purchases:[], inventory:[], exams:[],
     equipped:{icon:null,aura:null,title:null},
     dailyBonus:{date:null, subjectsBonused:[], allBonusGranted:false},
     streak:{current:0, longest:0, lastActiveDate:null},
@@ -550,7 +591,7 @@ function gachaPull(){
 }
 
 /* ---------- XP application ---------- */
-function applyXP(subjectId, xpRaw){
+function applyXP(subjectId, xpRaw, taskId){
   ensureDailyBonusFresh();
   var xp = xpRaw, bonusApplied=false;
   if(xpRaw>0 && subjectId && state.dailyBonus.subjectsBonused.indexOf(subjectId)===-1){
@@ -580,8 +621,8 @@ function applyXP(subjectId, xpRaw){
   if(xpRaw>0) updateStreak();
 
   var t = todayStr();
-  state.logs.push({id:uid(), date:t, ts:Date.now(), subjectId:subjectId, kind:"xp", amountXP:xp});
-  if(completeBonus>0) state.logs.push({id:uid(), date:t, ts:Date.now(), subjectId:null, kind:"bonus", amountXP:completeBonus});
+  state.logs.push({id:uid(), date:t, ts:Date.now(), subjectId:subjectId, taskId:taskId||null, kind:"xp", amountXP:xp});
+  if(completeBonus>0) state.logs.push({id:uid(), date:t, ts:Date.now(), subjectId:null, taskId:null, kind:"bonus", amountXP:completeBonus});
 
   var gachaResults = [];
   var i;
@@ -592,12 +633,12 @@ function applyXP(subjectId, xpRaw){
     subjectLevelUps:subjectLevelUps, gachaResults:gachaResults, subject:subject,
     newOverallLevel:afterOverall.level, newSubjectLevel:afterSubject?afterSubject.level:null};
 }
-function revertXP(subjectId, amount){
+function revertXP(subjectId, amount, taskId){
   var subject = state.subjects.find(function(s){ return s.id===subjectId; });
   state.xpTotal = Math.max(0, state.xpTotal - amount);
   state.balance = Math.max(0, state.balance - amount);
   if(subject) subject.xpTotal = Math.max(0, subject.xpTotal - amount);
-  state.logs.push({id:uid(), date:todayStr(), ts:Date.now(), subjectId:subjectId, kind:"correction", amountXP:-amount});
+  state.logs.push({id:uid(), date:todayStr(), ts:Date.now(), subjectId:subjectId, taskId:taskId||null, kind:"correction", amountXP:-amount});
 }
 
 /* ---------- task logic ---------- */
@@ -628,7 +669,8 @@ function parseBulkText(text){
   });
   return {groups:groups, errors:errors};
 }
-function commitParsedGroups(groups){
+function commitParsedGroups(groups, dueInfo){
+  dueInfo = dueInfo || {};
   var newSubjects=0, newTasks=0;
   groups.forEach(function(g){
     var subject = state.subjects.find(function(s){ return s.name===g.subjectName; });
@@ -640,7 +682,8 @@ function commitParsedGroups(groups){
       state.tasks.push({
         id:uid(), subjectId:subject.id, title:t.title, hasQty:t.hasQty,
         target:t.hasQty?t.target:null, unit:t.hasQty?t.unit:null,
-        progress:0, unitPriceOverride:null, completedAt:null, createdAt:Date.now(), xpGranted:0
+        progress:0, unitPriceOverride:null, completedAt:null, createdAt:Date.now(), xpGranted:0,
+        lastActivityAt:null, examId:dueInfo.examId||null, dueDate:dueInfo.dueDate||null
       });
       newTasks++;
     });
@@ -659,13 +702,14 @@ function incrementTask(taskId, deltaUnits){
   var applied = clamp(deltaUnits, minDelta, maxDelta);
   if(applied===0) return null;
   task.progress += applied;
+  task.lastActivityAt = Date.now();
   var result;
   if(applied>0){
-    result = applyXP(task.subjectId, applied*price);
+    result = applyXP(task.subjectId, applied*price, task.id);
     task.xpGranted += result.xp;
   } else {
     var back = Math.min(task.xpGranted, -applied*price);
-    revertXP(task.subjectId, back);
+    revertXP(task.subjectId, back, task.id);
     task.xpGranted -= back;
     result = {xp:-back, correction:true, gachaResults:[]};
   }
@@ -680,12 +724,13 @@ function toggleCheckboxTask(taskId){
   var subject = state.subjects.find(function(s){ return s.id===task.subjectId; });
   var price = task.unitPriceOverride!=null ? task.unitPriceOverride : subject.checkboxPrice;
   var result;
+  task.lastActivityAt = Date.now();
   if(task.completedAt){
-    revertXP(task.subjectId, task.xpGranted);
+    revertXP(task.subjectId, task.xpGranted, task.id);
     task.xpGranted = 0; task.completedAt = null;
     result = {xp:0, correction:true, gachaResults:[]};
   } else {
-    result = applyXP(task.subjectId, price);
+    result = applyXP(task.subjectId, price, task.id);
     task.xpGranted = result.xp;
     task.completedAt = Date.now();
   }
@@ -696,6 +741,34 @@ function deleteTask(taskId){
   var idx = state.tasks.findIndex(function(t){ return t.id===taskId; });
   if(idx>=0) state.tasks.splice(idx,1);
   saveState();
+}
+
+function taskDueDate(task){
+  if(task.dueDate) return task.dueDate;
+  if(task.examId){ var ex = state.exams.find(function(e){ return e.id===task.examId; }); return ex ? ex.date : null; }
+  return null;
+}
+function dueChipHTML(task){
+  var d = taskDueDate(task);
+  if(!d) return "";
+  var diff = Math.ceil((new Date(d+"T00:00:00") - new Date(todayStr()+"T00:00:00")) / 86400000);
+  var label, cls;
+  if(diff<0){ label="期限切れ"; cls="over"; }
+  else if(diff===0){ label="今日まで"; cls="urgent"; }
+  else if(diff<=3){ label="あと"+diff+"日"; cls="urgent"; }
+  else if(diff<=7){ label="あと"+diff+"日"; cls="soon"; }
+  else { label="あと"+diff+"日"; cls="ok"; }
+  return '<span class="due-chip '+cls+'">'+label+'</span>';
+}
+function subjectStats(subject){
+  var tasks = state.tasks.filter(function(t){ return t.subjectId===subject.id; });
+  var total=0, earned=0;
+  tasks.forEach(function(t){
+    var price = t.unitPriceOverride!=null ? t.unitPriceOverride : (t.hasQty?subject.unitPrice:subject.checkboxPrice);
+    if(t.hasQty){ total += t.target*price; earned += t.progress*price; }
+    else { total += price; earned += t.completedAt?price:0; }
+  });
+  return {total:total, earned:earned, pct: total>0 ? Math.round(earned/total*100) : 0};
 }
 
 /* ---------- shop ---------- */
@@ -905,6 +978,69 @@ function renderHome(){
   }
 
   qs("#balance-pill").textContent = fmtYen(state.balance);
+  renderCountdown();
+  renderTodayTasks();
+}
+
+function renderCountdown(){
+  var wrap = qs("#countdown-content");
+  if(state.exams.length===0){
+    wrap.innerHTML = '<div class="empty">「設定」から模試・受験の日程を登録すると、ここにカウントダウンが表示されます。</div>';
+    return;
+  }
+  var t0 = new Date(todayStr()+"T00:00:00");
+  var withDiff = state.exams.map(function(ex){
+    var diff = Math.ceil((new Date(ex.date+"T00:00:00") - t0) / 86400000);
+    return {ex:ex, diff:diff};
+  }).sort(function(a,b){ return a.diff-b.diff; });
+  var upcoming = withDiff.filter(function(x){ return x.diff>=0; });
+  var nearest = upcoming[0] || withDiff[withDiff.length-1];
+  var html = '<div class="countdown-hero"><div class="countdown-days num">'+Math.max(0,nearest.diff)+'</div>'+
+    '<div class="countdown-label">日</div></div>'+
+    '<div class="countdown-name">'+escapeHtml(nearest.ex.name)+(nearest.diff<0?"（終了）":"")+' ・ '+nearest.ex.date+'</div>';
+  var rest = withDiff.filter(function(x){ return x!==nearest; });
+  if(rest.length>0){
+    html += '<div class="countdown-list">'+rest.map(function(x){
+      return '<div class="countdown-row'+(x.diff<0?" past":"")+'"><span>'+escapeHtml(x.ex.name)+'</span>'+
+        '<span class="d num">'+(x.diff<0?"終了":"あと"+x.diff+"日")+'</span></div>';
+    }).join("")+'</div>';
+  }
+  wrap.innerHTML = html;
+}
+
+function renderTodayTasks(){
+  var wrap = qs("#today-tasks");
+  var t = todayStr();
+  var byTask = {};
+  state.logs.forEach(function(l){
+    if(l.date===t && l.kind==="xp" && l.taskId){
+      byTask[l.taskId] = (byTask[l.taskId]||0) + l.amountXP;
+    }
+  });
+  var rows = Object.keys(byTask).map(function(id){
+    var task = state.tasks.find(function(x){ return x.id===id; });
+    if(!task || byTask[id]===0) return null;
+    var subject = state.subjects.find(function(s){ return s.id===task.subjectId; });
+    return {task:task, subject:subject, amt:byTask[id]};
+  }).filter(Boolean).sort(function(a,b){ return (b.task.lastActivityAt||0)-(a.task.lastActivityAt||0); });
+
+  var completeBonusToday = state.logs.filter(function(l){ return l.date===t && l.kind==="bonus"; }).reduce(function(a,l){return a+l.amountXP;},0);
+
+  if(rows.length===0 && completeBonusToday===0){
+    wrap.innerHTML = '<div class="empty" style="padding:10px 0;">今日はまだ何もしていません。「タスク」タブから始めましょう。</div>';
+    return;
+  }
+  var html = rows.map(function(r){
+    return '<div class="today-task-row">'+
+      '<span class="dot" style="width:8px;height:8px;background:'+(r.subject?r.subject.color:"var(--ink-muted)")+'"></span>'+
+      '<span class="name">'+escapeHtml(r.task.title)+(r.task.hasQty?' <span class="muted num">('+r.task.progress+'/'+r.task.target+(r.task.unit?escapeHtml(r.task.unit):"")+')</span>':'')+'</span>'+
+      '<span class="amt num">+'+r.amt+'円</span>'+
+      '</div>';
+  }).join("");
+  if(completeBonusToday>0){
+    html += '<div class="today-task-row"><span class="name">コンプリートボーナス</span><span class="amt num">+'+completeBonusToday+'円</span></div>';
+  }
+  wrap.innerHTML = html;
 }
 
 /* ---------- render: tasks ---------- */
@@ -917,9 +1053,12 @@ function renderTasks(){
   var html = "";
   state.subjects.forEach(function(s){
     var active = state.tasks.filter(function(t){ return t.subjectId===s.id && !t.completedAt; });
+    var stat = subjectStats(s);
     html += '<details class="subject-group card" open>';
     html += '<summary><span class="dot" style="background:'+s.color+'"></span>'+escapeHtml(s.name)+
-      ' <span class="muted num">Lv.'+levelInfo(s.xpTotal).level+'</span><span class="chev">▸</span></summary>';
+      ' <span class="muted num">Lv.'+levelInfo(s.xpTotal).level+'</span>'+
+      ' <span class="muted num">'+stat.pct+'%</span><span class="chev">▸</span></summary>';
+    html += '<div class="hint" style="margin:2px 0 8px;">合計 '+stat.total+'円中 '+stat.earned+'円達成</div>';
     if(active.length===0){
       html += '<div class="empty" style="padding:14px 4px;">アクティブなタスクはありません</div>';
     } else {
@@ -955,6 +1094,7 @@ function taskRowHTML(task, subject, archivedView){
         '<div class="task-progress-row">'+
           '<div class="task-bar-track"><div class="task-bar-fill" style="width:'+pct+'%;background:'+color+'"></div></div>'+
           '<div class="task-num">'+task.progress+'/'+task.target+(task.unit?escapeHtml(task.unit):"")+'</div>'+
+          dueChipHTML(task)+
         '</div>'+
       '</div>'+
       (archivedView ? '' :
@@ -968,7 +1108,8 @@ function taskRowHTML(task, subject, archivedView){
   return '<div class="task-row'+(task.completedAt?" done":"")+'" data-task-id="'+task.id+'">'+
     '<button class="task-check'+(task.completedAt?" checked":"")+'" data-act="check" data-task-id="'+task.id+'" style="'+(task.completedAt?"background:"+color+";border-color:"+color+";":"")+'">'+
       '<svg viewBox="0 0 24 24"><path d="M4 12l5 5 11-11"/></svg></button>'+
-    '<div class="task-main"><div class="task-title'+(task.completedAt?" done":"")+'">'+escapeHtml(task.title)+'</div></div>'+
+    '<div class="task-main"><div class="task-title'+(task.completedAt?" done":"")+'">'+escapeHtml(task.title)+'</div>'+
+    (dueChipHTML(task)?'<div style="margin-top:4px;">'+dueChipHTML(task)+'</div>':'')+'</div>'+
     '<button class="task-del" data-act="del" data-task-id="'+task.id+'"><svg viewBox="0 0 24 24"><path d="M5 6h14M9 6V4h6v2M7 6l1 14h8l1-14" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
     '</div>';
 }
@@ -1008,7 +1149,34 @@ function renderShop(){
 }
 
 /* ---------- render: settings ---------- */
+function renderExams(){
+  var wrap = qs("#settings-exams");
+  if(state.exams.length===0){
+    wrap.innerHTML = '<div class="empty">まだ登録されていません</div>';
+    return;
+  }
+  var sorted = state.exams.slice().sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:0); });
+  wrap.innerHTML = sorted.map(function(ex){
+    return '<div class="settings-row">'+
+      '<div class="field" style="flex:1;"><label>名前</label><input type="text" data-field="name" data-exam-id="'+ex.id+'" value="'+escapeHtml(ex.name)+'"></div>'+
+      '<div class="field" style="flex:.8;"><label>日付</label><input type="date" data-field="date" data-exam-id="'+ex.id+'" value="'+ex.date+'"></div>'+
+      '<button class="task-del" data-act="del-exam" data-exam-id="'+ex.id+'"><svg viewBox="0 0 24 24"><path d="M5 6h14M9 6V4h6v2M7 6l1 14h8l1-14" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
+      '</div>';
+  }).join("");
+}
+function renderBulkExamOptions(){
+  var sel = qs("#bulk-exam-select");
+  var current = sel.value;
+  var opts = '<option value="">期限なし</option>';
+  state.exams.slice().sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:0); }).forEach(function(ex){
+    opts += '<option value="'+ex.id+'">'+escapeHtml(ex.name)+'（'+ex.date+'）</option>';
+  });
+  opts += '<option value="custom">日付を指定...</option>';
+  sel.innerHTML = opts;
+  if(qsa("option",sel).some(function(o){return o.value===current;})) sel.value = current;
+}
 function renderSettings(){
+  renderExams();
   var wrap = qs("#settings-subjects");
   if(state.subjects.length===0){
     wrap.innerHTML = '<div class="empty">まだ科目がありません</div>';
@@ -1057,33 +1225,13 @@ function renderPreview(parsed){
   content.innerHTML = html;
 }
 
-/* ---------- share ---------- */
-function buildShareText(){
-  var t = todayStr();
-  var overall = levelInfo(state.xpTotal);
-  var todayXP = state.logs.filter(function(l){ return l.date===t && l.amountXP>0; }).reduce(function(a,l){return a+l.amountXP;},0);
-  var todaySpend = state.logs.filter(function(l){ return l.date===t && l.kind==="purchase"; }).reduce(function(a,l){return a-l.amountYen;},0);
-  var completedToday = state.tasks.filter(function(tk){ return tk.completedAt && todayStr(new Date(tk.completedAt))===t; });
-  var lines = [];
-  lines.push("【今日の学習サマリー】"+t);
-  lines.push("総合 Lv."+overall.level+"（累計XP "+state.xpTotal+"）");
-  lines.push("今日獲得したXP：+"+todayXP);
-  lines.push("連続学習日数："+state.streak.current+"日");
-  if(completedToday.length>0){
-    lines.push("完了したタスク：");
-    completedToday.forEach(function(tk){ lines.push("・"+tk.title); });
-  }
-  lines.push("今日使った金額："+todaySpend+"円");
-  lines.push("貯金残高："+Math.round(state.balance)+"円");
-  return lines.join("\n");
-}
-
 /* ---------- render dispatcher ---------- */
 function renderAll(){
   renderHome();
   renderTasks();
   renderShop();
   renderSettings();
+  renderBulkExamOptions();
 }
 
 /* ---------- feedback flow ---------- */
@@ -1132,12 +1280,20 @@ qs("#btn-preview").addEventListener("click", function(){
   var parsed = parseBulkText(text);
   renderPreview(parsed);
   qs("#btn-commit").onclick = function(){
-    var res = commitParsedGroups(parsed.groups);
+    var examSel = qs("#bulk-exam-select").value;
+    var dueInfo = {};
+    if(examSel==="custom"){ dueInfo.dueDate = qs("#bulk-custom-date").value || null; }
+    else if(examSel){ dueInfo.examId = examSel; }
+    var res = commitParsedGroups(parsed.groups, dueInfo);
     toast("科目"+res.newSubjects+"件・タスク"+res.newTasks+"件を登録しました");
     qs("#bulk-textarea").value = "";
+    qs("#bulk-custom-date").value = "";
     qs("#preview-card").style.display = "none";
     renderAll();
   };
+});
+qs("#bulk-exam-select").addEventListener("change", function(e){
+  qs("#bulk-custom-date-wrap").style.display = e.target.value==="custom" ? "flex" : "none";
 });
 
 document.getElementById("app").addEventListener("click", function(e){
@@ -1165,6 +1321,9 @@ document.getElementById("app").addEventListener("click", function(e){
   } else if(act==="del-shop"){
     var idx = state.shopItems.findIndex(function(i){return i.id===el.dataset.itemId;});
     if(idx>=0){ state.shopItems.splice(idx,1); saveState(); }
+  } else if(act==="del-exam"){
+    var idx2 = state.exams.findIndex(function(x){return x.id===el.dataset.examId;});
+    if(idx2>=0){ state.exams.splice(idx2,1); saveState(); }
   }
   renderAll();
 });
@@ -1183,6 +1342,22 @@ qs("#btn-add-shop").addEventListener("click", function(){
   if(!name || isNaN(price) || price<0) return;
   state.shopItems.push({id:uid(), name:name, price:price, createdAt:Date.now()});
   saveState(); nameInput.value=""; priceInput.value=""; renderAll();
+});
+qs("#btn-add-exam").addEventListener("click", function(){
+  var nameInput = qs("#new-exam-name"), dateInput = qs("#new-exam-date");
+  var name = nameInput.value.trim(); var date = dateInput.value;
+  if(!name || !date) return;
+  state.exams.push({id:uid(), name:name, date:date, createdAt:Date.now()});
+  saveState(); nameInput.value=""; dateInput.value=""; renderAll();
+});
+document.getElementById("settings-exams").addEventListener("change", function(e){
+  var el = e.target.closest("[data-field]");
+  if(!el) return;
+  var ex = state.exams.find(function(x){return x.id===el.dataset.examId;});
+  if(!ex) return;
+  if(el.dataset.field==="name"){ var v=el.value.trim(); if(v) ex.name=v; }
+  else if(el.dataset.field==="date"){ if(el.value) ex.date=el.value; }
+  saveState(); renderAll();
 });
 
 document.getElementById("settings-subjects").addEventListener("change", function(e){
@@ -1204,23 +1379,6 @@ qs("#sound-toggle").addEventListener("change", function(e){
   state.settings.sound = e.target.checked; saveState();
 });
 
-qs("#btn-share").addEventListener("click", function(){
-  var text = buildShareText();
-  if(navigator.share){
-    navigator.share({text:text}).catch(function(){});
-  } else if(navigator.clipboard){
-    navigator.clipboard.writeText(text).then(function(){ toast("コピーしました"); }).catch(function(){ fallbackCopy(text); });
-  } else {
-    fallbackCopy(text);
-  }
-});
-function fallbackCopy(text){
-  var ta = document.createElement("textarea");
-  ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
-  document.body.appendChild(ta); ta.focus(); ta.select();
-  try{ document.execCommand("copy"); toast("コピーしました"); }catch(e){ toast("コピーに失敗しました"); }
-  ta.remove();
-}
 
 qs("#btn-export").addEventListener("click", function(){
   var blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
