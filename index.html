@@ -8,30 +8,22 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="クエスト勉強帳">
-<meta name="theme-color" content="#141420">
+<meta name="theme-color" content="#0B0B10">
 <link id="favicon-link" rel="icon" href="">
 <link id="apple-icon-link" rel="apple-touch-icon" href="">
 <style>
   :root{
-    --bg:#F0EEE7; --bg-elevated:#FFFFFF; --bg-sunken:#E2DFD5;
-    --ink:#1C1B22; --ink-muted:#6B6878; --border:#D9D5C8;
-    --gold:#B8842A; --teal:#157F68; --rose:#B23A56; --blue:#3C63B0;
-    --danger:#C0392B;
+    --bg:#0B0B10; --bg-elevated:#17171F; --bg-sunken:#000000;
+    --ink:#ECEAF3; --ink-muted:#8F8CA6; --border:#2A2A38;
+    --gold:#E8B04B; --teal:#4FD1AE; --rose:#E8798F; --blue:#7FA0E8;
+    --danger:#E8697A;
     --font-body:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
     --font-hud:ui-monospace,"SF Mono","Roboto Mono","Courier New",monospace;
     --radius:14px;
   }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#141420; --bg-elevated:#1E1E2C; --bg-sunken:#0E0E17;
-      --ink:#ECEAF3; --ink-muted:#8F8CA6; --border:#2E2E42;
-      --gold:#E8B04B; --teal:#4FD1AE; --rose:#E8798F; --blue:#7FA0E8;
-      --danger:#E8697A;
-    }
-  }
   :root[data-theme="dark"]{
-    --bg:#141420; --bg-elevated:#1E1E2C; --bg-sunken:#0E0E17;
-    --ink:#ECEAF3; --ink-muted:#8F8CA6; --border:#2E2E42;
+    --bg:#0B0B10; --bg-elevated:#17171F; --bg-sunken:#000000;
+    --ink:#ECEAF3; --ink-muted:#8F8CA6; --border:#2A2A38;
     --gold:#E8B04B; --teal:#4FD1AE; --rose:#E8798F; --blue:#7FA0E8;
     --danger:#E8697A;
   }
@@ -96,11 +88,6 @@
   .crest{
     position:relative; width:84px; height:84px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
   }
-  .crest-ring{
-    position:absolute; inset:0; border-radius:50%; border:3px solid var(--teal);
-    box-shadow:0 0 0 3px var(--bg-sunken) inset;
-  }
-  .crest-icon{width:34px; height:34px; background:var(--teal);}
   .crest-level{
     position:absolute; bottom:-4px; right:-4px; background:var(--gold); color:#1C1B22;
     font-family:var(--font-hud); font-weight:800; font-size:12px; border-radius:999px;
@@ -739,24 +726,55 @@ function levelBandColor(level){
   if(level>=5) return "var(--gold)";
   return "var(--teal)";
 }
+function badgeSVG(shape, cx, cy, r, color){
+  if(shape==="circle") return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+color+'"/>';
+  if(shape==="diamond") return '<polygon points="'+cx+','+(cy-r)+' '+(cx+r)+','+cy+' '+cx+','+(cy+r)+' '+(cx-r)+','+cy+'" fill="'+color+'"/>';
+  if(shape==="triangle") return '<polygon points="'+cx+','+(cy-r)+' '+(cx+r)+','+(cy+r)+' '+(cx-r)+','+(cy+r)+'" fill="'+color+'"/>';
+  if(shape==="hex"){
+    var pts=[];
+    for(var i=0;i<6;i++){ var a=Math.PI/3*i-Math.PI/6; pts.push((cx+r*Math.cos(a)).toFixed(1)+","+(cy+r*Math.sin(a)).toFixed(1)); }
+    return '<polygon points="'+pts.join(" ")+'" fill="'+color+'"/>';
+  }
+  if(shape==="star"){
+    var sp=[];
+    for(var j=0;j<10;j++){ var ang=Math.PI/5*j-Math.PI/2; var rad=j%2===0?r:r*0.45; sp.push((cx+rad*Math.cos(ang)).toFixed(1)+","+(cy+rad*Math.sin(ang)).toFixed(1)); }
+    return '<polygon points="'+sp.join(" ")+'" fill="'+color+'"/>';
+  }
+  if(shape==="cross"){
+    var w=r*0.5;
+    return '<rect x="'+(cx-w)+'" y="'+(cy-r)+'" width="'+(w*2)+'" height="'+(r*2)+'" fill="'+color+'"/><rect x="'+(cx-r)+'" y="'+(cy-w)+'" width="'+(r*2)+'" height="'+(w*2)+'" fill="'+color+'"/>';
+  }
+  return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+color+'"/>';
+}
+var CHAR_SEQ = 0;
 function crestHTML(level, equipped, size){
   size = size||84;
+  CHAR_SEQ++;
+  var gradId = "aura"+CHAR_SEQ;
   var iconDef = equipped.icon ? ICONS.find(function(i){return i.id===equipped.icon;}) : null;
   var auraDef = equipped.aura ? AURAS.find(function(a){return a.id===equipped.aura;}) : null;
-  var ringColor = auraDef ? auraDef.colors[0] : levelBandColor(level);
-  var ringGrad = auraDef ? "conic-gradient(from 0deg,"+auraDef.colors.join(",")+","+auraDef.colors[0]+")" : "none";
-  var iconShape = iconDef ? iconDef.shape : "circle";
-  var iconColor = iconDef ? levelBandColor(level) : levelBandColor(level);
-  var ringCount = clamp(Math.floor(level/3)+1, 1, 4);
-  var rings = "";
-  for(var i=0;i<ringCount;i++){
-    var inset = i*4;
-    rings += '<div class="crest-ring" style="inset:'+inset+'px;'+(auraDef?"border-color:transparent;background:"+ringGrad+";-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));":"border-color:"+ringColor+";")+'"></div>';
-  }
-  var iconSize = Math.round(size*0.4);
-  return '<div style="position:relative;width:'+size+'px;height:'+size+'px;">'+rings+
-    '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">'+
-    '<div style="width:'+iconSize+'px;height:'+iconSize+'px;'+shapeStyle(iconShape,iconColor)+'"></div></div></div>';
+  var band = levelBandColor(level);
+  var auraStops = auraDef ?
+    auraDef.colors.map(function(c,i){ return '<stop offset="'+Math.round(i/((auraDef.colors.length-1)||1)*100)+'%" stop-color="'+c+'"/>'; }).join("") :
+    '<stop offset="0%" stop-color="'+band+'" stop-opacity=".55"/><stop offset="100%" stop-color="'+band+'" stop-opacity="0"/>';
+
+  var cape = level>=6 ? '<polygon points="30,48 16,76 38,60" fill="var(--rose)"/><polygon points="70,48 84,76 62,60" fill="var(--rose)"/>' : "";
+  var headband = (level>=3 && level<6) ? '<rect x="30" y="19" width="40" height="6" rx="3" fill="var(--gold)"/>' : "";
+  var crown = level>=10 ? '<polygon points="36,17 43,4 50,15 57,4 64,17" fill="var(--gold)" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round"/><circle cx="43" cy="4" r="2.4" fill="var(--gold)"/><circle cx="57" cy="4" r="2.4" fill="var(--gold)"/>' : "";
+  var badge = iconDef ? badgeSVG(iconDef.shape, 50, 68, 7.5, "var(--gold)") : "";
+
+  return '<svg viewBox="0 0 100 100" width="'+size+'" height="'+size+'" style="display:block;overflow:visible;">'+
+    '<defs><radialGradient id="'+gradId+'">'+auraStops+'</radialGradient></defs>'+
+    '<circle cx="50" cy="54" r="48" fill="url(#'+gradId+')"/>'+
+    cape+
+    '<rect x="27" y="52" width="46" height="40" rx="17" fill="'+band+'"/>'+
+    badge+
+    '<circle cx="50" cy="32" r="23" fill="#F4DCC0"/>'+
+    '<circle cx="41.5" cy="30" r="2.8" fill="#26241F"/><circle cx="58.5" cy="30" r="2.8" fill="#26241F"/>'+
+    '<path d="M42 40 Q50 46 58 40" stroke="#26241F" stroke-width="2.2" fill="none" stroke-linecap="round"/>'+
+    headband+
+    crown+
+    '</svg>';
 }
 
 /* ---------- toast / modal ---------- */
