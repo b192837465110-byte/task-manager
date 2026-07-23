@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title>自己動力型クエスト・システム</title>
 <meta name="theme-color" content="#0A0E17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="クエストシステム">
 <style>
   :root{
     --bg:#0A0E17; --bg-elevated:#121826; --bg-sunken:#060810; --bg-raised:#182136;
@@ -350,6 +354,15 @@
       <div class="card-title">ゆらぎ報酬テーブル（ダイス設定）</div>
       <div id="reward-table"></div>
       <p class="muted" style="margin-top:8px; line-height:1.6;">クエスト完了後にダイスを振ると、出た目に対応するご褒美が表示されます。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">データ管理</div>
+      <p class="muted" style="line-height:1.6; margin-bottom:10px;">端末やブラウザによってはデータが消えることがあります。定期的にバックアップを取ることをおすすめします。</p>
+      <button class="btn secondary block" id="btn-export" style="margin-top:0;">⬇ バックアップを書き出す(JSON)</button>
+      <button class="btn secondary block" id="btn-import">⬆ バックアップから復元する</button>
+      <input type="file" id="import-file" accept="application/json" style="display:none;">
+      <button class="btn ghost block" id="btn-reset" style="color:var(--rose); border-color:rgba(232,93,107,.4);">全データをリセット</button>
     </div>
   </aside>
 
@@ -865,6 +878,45 @@ function renderDonut(){
   }).join("");
 }
 
+/* ---------- data management ---------- */
+function exportData(){
+  var blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "quest-system-backup-"+todayStr()+".json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast("バックアップを書き出しました");
+}
+function importData(file){
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var parsed = JSON.parse(reader.result);
+      if(!parsed || !Array.isArray(parsed.quests)) throw new Error("invalid");
+      var d = defaultState();
+      for(var k in d){ if(!(k in parsed)) parsed[k]=d[k]; }
+      state = parsed;
+      saveState();
+      render();
+      toast("バックアップから復元しました");
+    }catch(e){
+      toast("読み込みに失敗しました。ファイルを確認してください");
+    }
+  };
+  reader.readAsText(file);
+}
+function resetData(){
+  if(!confirm("全データを削除して初期状態に戻します。よろしいですか？")) return;
+  state = defaultState();
+  saveState();
+  render();
+  toast("データをリセットしました");
+}
+
 /* ---------- render all ---------- */
 function render(){
   renderProfile();
@@ -916,6 +968,14 @@ document.addEventListener("DOMContentLoaded", function(){
     var q = getQuest(el.dataset.id);
     if(q){ q.ifThen = el.value; saveState(); }
   });
+
+  qs("#btn-export").addEventListener("click", exportData);
+  qs("#btn-import").addEventListener("click", function(){ qs("#import-file").click(); });
+  qs("#import-file").addEventListener("change", function(){
+    if(this.files && this.files[0]) importData(this.files[0]);
+    this.value = "";
+  });
+  qs("#btn-reset").addEventListener("click", resetData);
 
   render();
 });
